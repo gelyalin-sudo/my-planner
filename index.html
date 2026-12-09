@@ -74,10 +74,19 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 .deadline-bar button:disabled{opacity:.5;cursor:default}
 .due-label{display:inline-block;border-radius:4px;font-size:.73rem;font-weight:650;margin-left:5px;padding:1px 5px}
 #deadline-items{max-height:12rem;padding:0 8px}
+.review-fields select{font:inherit;color:var(--ink);border:1px solid #cabac4;border-radius:6px;background:white;padding:6px}
+.review-fields{margin-top:12px;border-top:1px solid var(--line)}
+.review-fields .flag{display:flex;align-items:center;gap:6px;font-size:.84rem;margin-top:8px}
+.flag input{accent-color:var(--berry)}
+#week-view{padding:15px 0}.report-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#week-range{font-size:.88rem;font-weight:600}.report-note{font-size:.84rem;color:var(--muted)}
+.group-heading{font-size:.83rem;margin:14px 0 5px;color:var(--muted)}.week-group{border-top:1px solid var(--line);padding:7px 2px}.week-group summary{cursor:pointer;font-size:.9rem;font-weight:550}
+.week-group summary span{float:right;color:var(--berry);background:#f7e9f0;border-radius:4px;padding:0 6px}
+.week-group .items{margin:4px 0 0 9px}
 </style></head><body>
 <main class="workspace">
 <header class="appbar"><div class="identity"><span class="mark" aria-hidden="true"></span><h1>Планер</h1></div>
-<nav aria-label="Вид планера"><button data-view="calendar" aria-pressed="true">Календарь</button><button data-view="list" aria-pressed="false">Список</button><button data-view="inbox" aria-pressed="false">Без срока <span id="inbox-count">0</span></button></nav><button id="account-button" class="account-button">Войти</button></header>
+<nav aria-label="Вид планера"><button data-view="calendar" aria-pressed="true">Календарь</button><button data-view="list" aria-pressed="false">Список</button><button data-view="inbox" aria-pressed="false">Без срока <span id="inbox-count">0</span></button><button data-view="week" aria-pressed="false">Итоги</button></nav><button id="account-button" class="account-button">Войти</button></header>
 <form id="capture" class="capture"><div class="entry"><span class="plus" aria-hidden="true">+</span><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" required>
 <button type="button" id="details-toggle" class="quiet" aria-expanded="false" aria-controls="detail-fields">Детали</button><button class="primary">Записать</button></div>
 <div id="detail-fields" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда"></label><label class="field">Срок<input type="date" name="due"></label></div></form>
@@ -91,10 +100,19 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 <div id="deadline-items" class="items" hidden></div></section>
 <div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="grid" id="grid"></div>
 <div class="legend"><span><i class="open">○</i> Открыто</span><span><i class="late">!</i> Просрочено</span><span><i class="done">✓</i> Готово</span></div></section>
-<section id="list-view" class="listview" hidden><div class="listhead"><h2 id="list-title">Все дела</h2></div><div id="items" class="items"></div></section></div></main>
+<section id="list-view" class="listview" hidden><div class="listhead"><h2 id="list-title">Все дела</h2></div><div id="items" class="items"></div></section>
+<section id="week-view" hidden><div class="report-heading"><h2>Итоги недели</h2><div class="monthnav">
+<button type="button" id="week-prev" aria-label="Предыдущая неделя">‹</button><span id="week-range"></span><button type="button" id="week-next" aria-label="Следующая неделя">›</button></div></div>
+<p class="report-note" id="week-note"></p><div id="week-groups"></div>
+<p class="report-note">Нашла в переписке обещание, которое забыла записать?</p><button class="small-btn" id="record-missed">Добавить пропущенное дело</button></section></div></main>
 <dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><p id="day-error" role="status"></p><button class="primary day-add" id="day-add">＋ Записать со сроком на этот день</button></dialog>
 <dialog id="editor" aria-labelledby="form-title"><form id="edit"><p id="edit-error" role="status"></p><h2 id="form-title">Изменить дело</h2>
-<label class="field">Что сделать?<input name="title" required></label><label class="field">С кем был созвон?<input name="person"></label><label class="field">Срок<input type="date" name="due"></label><div class="actions"><button class="quiet" type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
+<label class="field">Что сделать?<input name="title" required></label><label class="field">С кем был созвон?<input name="person"></label><label class="field">Срок<input type="date" name="due"></label>
+<div class="review-fields"><label class="field">Как вспомнила?<select name="recall_source" id="recall-source"><option value="">Пока без отметки</option><option value="planner">Увидела в планере</option><option value="self">Вспомнила сама</option><option value="colleague">Напомнил коллега</option><option value="review">Нашла при сверке</option></select></label>
+<div id="recall-details" hidden><label class="field">Когда вспомнила?<input type="date" name="recalled_on"></label>
+<label class="flag"><input type="checkbox" name="missed_capture">Забыла записать после созвона</label>
+<label class="flag"><input type="checkbox" name="recalled_late">Вспомнила слишком поздно</label></div></div>
+<div class="actions"><button class="quiet" type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
 <dialog id="account-dialog" aria-labelledby="account-heading">
 <div class="dialog-head"><h2 id="account-heading">Вход в планер</h2><button id="account-close" class="close" aria-label="Закрыть окно входа">×</button></div>
 <form id="account-form">
@@ -114,7 +132,7 @@ let epoch = 0;
 let taskBusy = false;
 let taskReady = false;
 let legacy = [];
-const columns = 'id,title,person,due,done,created';
+const columns = 'id,title,person,due,done,created,recall_source,recalled_on,missed_capture,recalled_late';
 const digits = n => String(n).padStart(2,'0');
 const dateKey = d => [d.getFullYear(),digits(d.getMonth()+1),digits(d.getDate())].join('-');
 const today = () => dateKey(new Date());
@@ -143,7 +161,7 @@ function commit(message) {
 }
 function lockTasks(locked) {
   taskBusy = locked;
-  for (const id of ['capture','edit','items','day-list','deadline-items','day-add']) $(id).inert = locked;
+  for (const id of ['capture','edit','items','day-list','deadline-items','day-add','week-groups','record-missed']) $(id).inert = locked;
   $('refresh-tasks').disabled = locked;
   $('import-tasks').disabled = locked;
 }
@@ -262,6 +280,17 @@ $('import-tasks').onclick=async()=>{
 document.addEventListener('visibilitychange',()=>{
   if (!document.hidden && !$('editor').open) {draw();refreshTasks();}
 });
+const sources = Object.fromEntries(Array.from($('recall-source').options, option=>[option.value,option.textContent]));
+let weekOffset=0;
+function updateRecallFields(){
+  const fields=$('edit').elements;
+  const marked=Boolean(fields.recall_source.value);
+  $('recall-details').hidden=!marked;
+  fields.recalled_on.required=marked;
+  fields.recalled_on.max=today();
+  if (marked && !fields.recalled_on.value) fields.recalled_on.value=today();
+}
+$('recall-source').onchange=updateRecallFields;
 function showEditor(task) {
   if (taskBusy) return;
   editing = task;
@@ -269,8 +298,10 @@ function showEditor(task) {
   $('form-title').textContent = task ? 'Изменить запись' : 'Записать дело';
   $('edit').reset();
   if (task) {
-    for (const name of ['title','person','due']) $('edit').elements[name].value = task[name];
+    for (const name of ['title','person','due','recall_source','recalled_on']) $('edit').elements[name].value = task[name] || '';
+    for (const name of ['recalled_late','missed_capture']) $('edit').elements[name].checked=Boolean(task[name]);
   }
+  updateRecallFields();
   $('editor').showModal();
 }
 function isOverdue(task, currentDate) {
@@ -336,11 +367,60 @@ function list(container, items, empty) {
       badge.textContent=isToday?'Срок сегодня':'Срок завтра';
       copy.append(badge);
     }
-    meta.textContent=[late?'! Просрочено':'', task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created)].filter(Boolean).join(' · ');
+    meta.textContent=[late?'! Просрочено':'', task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created),task.recall_source && sources[task.recall_source]].filter(Boolean).join(' · ');
     edit.className='edit-btn';edit.textContent='Изменить';edit.setAttribute('aria-label','Изменить: '+task.title);edit.onclick=()=>showEditor(task);
     copy.append(meta);label.append(box,copy);row.append(label,edit);container.append(row);
   }
 }
+function renderWeek(currentDate) {
+  const start=parseDay(currentDate);
+  start.setDate(start.getDate()-(start.getDay()+6)%7+weekOffset*7);
+  const end=new Date(start);
+  end.setDate(end.getDate()+6);
+  const from=dateKey(start), to=dateKey(end);
+  const inWeek=date=>date && date>=from && date<=to;
+  const marked=tasks.filter(task=>task.recall_source && inWeek(task.recalled_on));
+  const pending=tasks.filter(task=>!task.recall_source && inWeek(task.created));
+  $('week-range').textContent=start.toLocaleDateString('ru',{day:'numeric',month:'short'})+' – '+longDate(to);
+  $('week-next').disabled=weekOffset===0;
+  $('week-note').textContent='По дате, когда вспомнила. Дел с отметкой за неделю: '+marked.length+'.';
+  const groups=$('week-groups');
+  const expanded=new Set(Array.from(groups.querySelectorAll('details[open]'),el=>el.dataset.group));
+  groups.replaceChildren();
+  function group(key,title,items) {
+    const section=document.createElement('details'), heading=document.createElement('summary'), count=document.createElement('span');
+    section.className='week-group';section.dataset.group=key;
+    heading.append(title+' ');count.textContent=items.length;heading.append(count);section.append(heading);
+    const rows=document.createElement('div');rows.className='items';section.append(rows);
+    section.ontoggle=()=>{if(section.open) list(rows,items,'Таких дел за неделю нет.');};
+    section.open=expanded.has(key);groups.append(section);
+  }
+  function heading(text) {
+    const title=document.createElement('h3');
+    title.className='group-heading';title.textContent=text;groups.append(title);
+  }
+  heading('Как вспомнила');
+  for(const [key,label] of Object.entries(sources)) {
+    if(key) group(key,label,marked.filter(task=>task.recall_source===key));
+  }
+  heading('Что упустила');
+  group('missed','Забыла записать после созвона',marked.filter(task=>task.missed_capture));
+  group('lost','Записала, но упустила из виду',marked.filter(task=>!task.missed_capture && (task.recalled_late || task.recall_source==='colleague')));
+  heading('Для сверки');
+  group('pending','Записала на этой неделе · пока без отметки',pending);
+}
+function changeWeek(delta) {
+  weekOffset=Math.min(0,weekOffset+delta);
+  renderWeek(today());
+}
+$('week-prev').onclick=()=>changeWeek(-1);
+$('week-next').onclick=()=>changeWeek(1);
+$('record-missed').onclick=()=>{
+  showEditor(null);
+  const fields=$('edit').elements;
+  fields.recall_source.value='review';fields.missed_capture.checked=true;
+  updateRecallFields();
+};
 function draw() {
   const d=parseDay(selected), y=d.getFullYear(), m=d.getMonth(), grid=$('grid');
   const currentDate=today();
@@ -348,9 +428,11 @@ function draw() {
   const unscheduled=tasks.filter(task=>!task.due);
   $('inbox-count').textContent=unscheduled.filter(task=>!task.done).length;
   $('calendar-view').hidden=view!=='calendar';
-  $('list-view').hidden=view==='calendar';
+  $('list-view').hidden=view!=='list' && view!=='inbox';
+  $('week-view').hidden=view!=='week';
+  if(view==='week') renderWeek(currentDate);
   for(const tab of document.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
-  if(view!=='calendar'){
+  if(view==='list' || view==='inbox'){
     const visible=view==='inbox'?unscheduled:[...tasks];
     $('list-title').textContent=view==='inbox'?'Без срока':'Все дела';
     list($('items'),visible,view==='inbox'?'Здесь появятся дела без даты.':'Запиши первое дело в строке выше.');
@@ -441,6 +523,13 @@ $('edit').onsubmit=async e=>{
   const changes={};
   for(const [field,value] of Object.entries(values)) {
     if (!editing || (editing[field] || '')!==value) changes[field]=activeOwner && !value ? null : value;
+  }
+  const fields=e.currentTarget.elements;
+  const source=fields.recall_source.value || null;
+  const recall={recall_source:source,recalled_on:source ? fields.recalled_on.value : null,
+    missed_capture:Boolean(source && fields.missed_capture.checked),recalled_late:Boolean(source && fields.recalled_late.checked)};
+  if (!editing || Object.entries(recall).some(([key,value])=>(editing[key] ?? (typeof value==='boolean' ? false : null))!==value)) {
+    Object.assign(changes,recall);
   }
   if (Object.keys(changes).length && !await saveTask(editing,changes,e.target)) return;
   if(!editing){
