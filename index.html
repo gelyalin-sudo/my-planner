@@ -64,6 +64,16 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 .day-preview{width:100%;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;line-height:1.15}
 .day,.filler{height:63px}.day{gap:1px}
 @media(max-width:560px){.day,.filler{height:61px}.day-preview{font-size:.62rem}.badges{flex-wrap:wrap;row-gap:1px}.tag{line-height:1.15}}
+#deadlines{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.deadline-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;background:#fcf8fa}
+.deadline-bar strong{font-size:.8rem;margin-right:3px}
+.deadline-bar button{border:1px solid transparent;border-radius:6px;font-size:.78rem;font-weight:600;padding:4px 8px}
+#due-today,.due-label.today-label{background:#fff0c8;color:#724500}
+#due-tomorrow,.due-label.tomorrow-label{background:#f9e0eb;color:#783254}
+.deadline-bar button[aria-expanded=true]{border-color:currentColor}
+.deadline-bar button:disabled{opacity:.5;cursor:default}
+.due-label{display:inline-block;border-radius:4px;font-size:.73rem;font-weight:650;margin-left:5px;padding:1px 5px}
+#deadline-items{max-height:12rem;padding:0 8px}
 </style></head><body>
 <main class="workspace">
 <header class="appbar"><div class="identity"><span class="mark" aria-hidden="true"></span><h1>Планер</h1></div>
@@ -74,6 +84,11 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 <div id="sync-bar"><span role="status" id="sync-label">Проверяем вход…</span> <button class="quiet" id="refresh-tasks" hidden>Обновить</button> <button class="quiet" id="import-tasks" hidden></button></div>
 <div class="canvas"><section id="calendar-view"><div class="heading"><h2><span id="month"></span><span id="year"></span></h2>
 <div class="monthnav"><button class="arrow" id="prev" aria-label="Предыдущий месяц">‹</button><button id="now">Сегодня</button><button class="arrow" id="next" aria-label="Следующий месяц">›</button></div></div>
+<section id="deadlines" aria-label="Ближайшие сроки" hidden>
+<div class="deadline-bar"><strong>Ближайшие сроки</strong>
+<button id="due-today" type="button" aria-expanded="false" aria-controls="deadline-items">Сегодня</button>
+<button id="due-tomorrow" type="button" aria-expanded="false" aria-controls="deadline-items">Завтра</button></div>
+<div id="deadline-items" class="items" hidden></div></section>
 <div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="grid" id="grid"></div>
 <div class="legend"><span><i class="open">○</i> Открыто</span><span><i class="late">!</i> Просрочено</span><span><i class="done">✓</i> Готово</span></div></section>
 <section id="list-view" class="listview" hidden><div class="listhead"><h2 id="list-title">Все дела</h2></div><div id="items" class="items"></div></section></div></main>
@@ -128,7 +143,7 @@ function commit(message) {
 }
 function lockTasks(locked) {
   taskBusy = locked;
-  for (const id of ['capture','edit','items','day-list','day-add']) $(id).inert = locked;
+  for (const id of ['capture','edit','items','day-list','deadline-items','day-add']) $(id).inert = locked;
   $('refresh-tasks').disabled = locked;
   $('import-tasks').disabled = locked;
 }
@@ -266,6 +281,38 @@ function orderTasks(a, b, currentDate) {
     || Number(a.done)-Number(b.done)
     || (a.due || '9999').localeCompare(b.due || '9999');
 }
+let deadlineFilter = null;
+function tomorrowOf(currentDate) {
+  const next = parseDay(currentDate);
+  next.setDate(next.getDate()+1);
+  return dateKey(next);
+}
+function renderDeadlines(currentDate) {
+  const tomorrow = tomorrowOf(currentDate);
+  const groups = {
+    today: tasks.filter(task=>!task.done && task.due===currentDate),
+    tomorrow: tasks.filter(task=>!task.done && task.due===tomorrow)
+  };
+  const bar = $('deadlines');
+  bar.hidden = groups.today.length+groups.tomorrow.length===0;
+  if (deadlineFilter && !groups[deadlineFilter].length) deadlineFilter=null;
+  for (const [period,items] of Object.entries(groups)) {
+    const button=$('due-'+period);
+    button.textContent=(period==='today'?'Сегодня':'Завтра')+' · '+items.length;
+    button.disabled=!items.length;
+    button.setAttribute('aria-expanded',String(period===deadlineFilter));
+  }
+  const panel=$('deadline-items');
+  panel.hidden=!deadlineFilter;
+  if (deadlineFilter) list(panel,groups[deadlineFilter],'');
+  else panel.replaceChildren();
+}
+for (const period of ['today','tomorrow']) {
+  $('due-'+period).onclick=()=>{
+    deadlineFilter=deadlineFilter===period?null:period;
+    renderDeadlines(today());
+  };
+}
 function list(container, items, empty) {
   container.replaceChildren();
   if (!items.length) {
@@ -273,6 +320,7 @@ function list(container, items, empty) {
     note.className='empty';note.textContent=empty;container.append(note);return;
   }
   const currentDate=today();
+  const tomorrow=tomorrowOf(currentDate);
   for (const task of [...items].sort((a,b)=>orderTasks(a,b,currentDate))) {
     const row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');
     const copy=document.createElement('span'), meta=document.createElement('small'), edit=document.createElement('button');
@@ -281,6 +329,13 @@ function list(container, items, empty) {
     box.onchange=async()=>{const done=box.checked;box.checked=task.done;await saveTask(task,{done});};
     const name=document.createElement('span');
     name.className='taskname'; name.textContent=task.title; copy.append(name);
+    if (!task.done && (task.due===currentDate || task.due===tomorrow)) {
+      const isToday=task.due===currentDate;
+      const badge=document.createElement('span');
+      badge.className='due-label '+(isToday?'today-label':'tomorrow-label');
+      badge.textContent=isToday?'Срок сегодня':'Срок завтра';
+      copy.append(badge);
+    }
     meta.textContent=[late?'! Просрочено':'', task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created)].filter(Boolean).join(' · ');
     edit.className='edit-btn';edit.textContent='Изменить';edit.setAttribute('aria-label','Изменить: '+task.title);edit.onclick=()=>showEditor(task);
     copy.append(meta);label.append(box,copy);row.append(label,edit);container.append(row);
@@ -289,6 +344,7 @@ function list(container, items, empty) {
 function draw() {
   const d=parseDay(selected), y=d.getFullYear(), m=d.getMonth(), grid=$('grid');
   const currentDate=today();
+  renderDeadlines(currentDate);
   const unscheduled=tasks.filter(task=>!task.due);
   $('inbox-count').textContent=unscheduled.filter(task=>!task.done).length;
   $('calendar-view').hidden=view!=='calendar';
