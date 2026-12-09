@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#382834"><title>Планер · Договорённости</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#30232c;--plum:#392a37;--muted:#746772;--pink:#edb6cb;--berry:#942956;--line:#e7dfe4;--surface:#fffefe;font:15px/1.4 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#eee9ed}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 16% 0,#f7e4ed 0,transparent 46%),linear-gradient(125deg,#f3eef1,#e9e7eb);padding:clamp(14px,5vh,48px) 12px}
+button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #bf638c;outline-offset:2px}[hidden]{display:none!important}
+.workspace{position:relative;max-width:838px;margin:0 auto;background:var(--surface);border-radius:18px;box-shadow:0 16px 44px -22px #462a4080,0 2px 5px #42213b16;border:1px solid #cfc1cb;overflow:hidden}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--plum);color:white;padding:12px 18px}
+.identity{display:flex;align-items:center;gap:9px}h1{font-size:1.13rem;letter-spacing:-.045em;line-height:1;margin:0;font-weight:650}
+.mark{width:28px;height:27px;position:relative;transform:rotate(-8deg)}
+.mark:before,.mark:after{content:"";position:absolute;width:16px;height:21px;border:1px solid #f6c2d9;border-radius:2px;top:3px;left:2px;transform:skewY(9deg);background:#af6e91}.mark:after{left:10px;top:4px;background:linear-gradient(160deg,#ffe1ee 0 55%,#edb2cd 56%);transform:skewY(-16deg)}
+nav{display:flex;gap:2px;background:#2b202b;border-radius:8px;padding:3px}
+nav button{display:flex;gap:5px;align-items:center;justify-content:center;background:transparent;color:#eadce5;font-weight:550;border:0;border-radius:6px;padding:5px 11px;font-size:.83rem}
+nav button[aria-pressed=true]{background:#f2c8db;color:#431f34}
+#inbox-count{padding:0 5px;border-radius:4px;font-size:.74rem;background:#ffffff24}nav button[aria-pressed=true] #inbox-count{background:#80345622}
+.capture{padding:12px 17px;border-bottom:1px solid var(--line);background:#fcf8fa}
+.entry{display:flex;align-items:center;gap:6px;padding:4px;border:1px solid #cdb8c5;border-radius:9px;background:white;box-shadow:0 1px 2px #41163206}.entry:focus-within{border-color:#a65b7f;box-shadow:0 0 0 2px #ead1dd}
+.plus{color:var(--berry);font-size:1.45rem;line-height:1;padding-left:6px}
+.entry input{flex:1;min-width:0;border:0;background:transparent;padding:5px;color:var(--ink);outline:none}.entry input::placeholder{color:#72626c}
+.primary,.quiet,.small-btn,.edit-btn{border:0;border-radius:6px;font-size:.83rem;padding:6px 10px;font-weight:550}
+.primary{color:white;background:#742b50}.quiet{background:#f2edf0;color:#5c4653}.small-btn{color:#493d47;background:white;border:1px solid #d9cfd6}.edit-btn{font-weight:500;background:transparent;color:var(--berry);padding:4px}
+button:hover{filter:brightness(.96)}
+#detail-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}label.field{display:grid;gap:3px;color:var(--muted);font-size:.79rem}label.field input{min-width:0;width:100%;border:1px solid #cabac4;border-radius:6px;background:white;color:var(--ink);padding:5px 7px}
+.canvas{padding:0 18px 11px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px}
+h2{font-size:clamp(1.45rem,3vw,2rem);font-weight:600;line-height:1.13;letter-spacing:-.06em;margin:0}
+#year{font-weight:400;color:#8c7684;font-size:.64em;letter-spacing:-.035em;margin-left:6px}
+.monthnav,.actions,.legend,.listhead,.dialog-head{display:flex;align-items:center;gap:5px}
+.monthnav button{font-size:.8rem;border:1px solid #ded3db;background:#fff;border-radius:6px;padding:3px 8px;min-height:27px}
+.monthnav .arrow{font-size:1.05rem;line-height:1}
+.week,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.week{border-block:1px solid var(--line);color:var(--muted);font-size:.71rem;font-weight:650}.week span{padding:5px 8px}
+.day,.filler{position:relative;min-width:0;height:54px;border:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:white;padding:4px 6px}
+.grid>:nth-child(7n){border-right:0}.day:nth-child(7n),.day:nth-child(7n - 1){background:#fcf7fa}
+.day{display:flex;flex-direction:column;align-items:start;gap:3px;text-align:left;border-radius:0}
+.day:focus-visible{z-index:1;outline-offset:-2px}.day:hover{background:#f6e7ee}.day.current{box-shadow:inset 0 0 0 1.5px #b3648e;background:#fcf0f6}
+.num,.filler{font-variant-numeric:tabular-nums;font-weight:550;font-size:.8rem}
+.num{height:20px;min-width:20px;display:grid;place-items:center;border-radius:5px}.today .num{background:var(--plum);color:white}.filler{color:#ad9da8;background:#faf8fa;padding:6px 10px}
+.badges{display:flex;gap:3px;min-width:0;align-items:center}
+.tag,.legend i{display:inline-flex;align-items:center;gap:3px;border-radius:4px;font-style:normal;font-weight:650;font-size:.72rem;padding:1px 4px;line-height:1.35}
+.open{background:#f7d2e2;color:#7e234b}.late{background:#8d2b53;color:white}.done{background:#e1eee6;color:#335747}
+.legend{gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.71rem;padding-top:9px}.legend span{display:flex;align-items:center;gap:4px}
+.listview{min-height:17rem}.listhead,.dialog-head{justify-content:space-between}.listhead{padding:17px 0 11px;border-bottom:1px solid var(--line)}
+.items{max-height:clamp(220px,45vh,430px);overflow:auto}.empty{color:var(--muted);font-size:.9rem;padding:20px 4px}
+.row{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding:8px 1px}
+.row label{display:flex;align-items:start;gap:7px;flex:1;min-width:0;overflow-wrap:anywhere}
+.row input{accent-color:var(--berry);width:15px;height:15px;margin:3px 0 0}.row small{font-size:.74rem;display:block;color:var(--muted);margin-top:2px}.row:has(input:checked) .taskname{text-decoration:line-through;color:var(--muted)}
+dialog{border:1px solid #cbbbc7;border-radius:13px;padding:18px;color:inherit;background:white;box-shadow:0 12px 50px #3c263660;width:min(92vw,395px)}
+dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{margin-bottom:9px}.actions{margin-top:14px;justify-content:flex-end}dialog label.field{margin-top:9px}.day-add{margin-top:14px}.close{background:#f4eff2;border:0;border-radius:50%;height:26px;width:26px;font-size:1.05rem}
+#feedback:empty{display:none}#feedback{position:fixed;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);background:#382a35;color:white;border-radius:8px;font-size:.84rem;padding:7px 12px;box-shadow:0 3px 15px #382a3522;width:max-content;max-width:95vw}
+@media(max-width:560px){body{padding:8px 5px}.workspace{border-radius:12px}.appbar{padding:9px 8px;gap:4px}.identity{gap:4px}.mark{transform:scale(.82);width:24px}h1{font-size:.99rem}nav{gap:0}nav button{padding:5px 6px;font-size:.72rem}.capture{padding:9px 7px}.entry{gap:2px}.entry input{font-size:.86rem}.primary,.quiet{font-size:.74rem;padding:6px}.plus{padding-left:2px}.canvas{padding:0 7px 9px}.heading{min-height:47px}.day,.filler{height:48px;padding:3px}.num{height:18px;min-width:18px}.tag{padding:0 2px;gap:1px;font-size:.64rem}.badges{gap:1px}.week span{padding-left:4px}.legend{gap:9px}.filler{padding-left:6px}.row .tag{font-size:.7rem}}
+</style></head><body>
+<main class="workspace">
+<header class="appbar"><div class="identity"><span class="mark" aria-hidden="true"></span><h1>Планер</h1></div>
+<nav aria-label="Вид планера"><button data-view="calendar" aria-pressed="true">Календарь</button><button data-view="list" aria-pressed="false">Список</button><button data-view="inbox" aria-pressed="false">Без срока <span id="inbox-count">0</span></button></nav></header>
+<form id="capture" class="capture"><div class="entry"><span class="plus" aria-hidden="true">+</span><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" required>
+<button type="button" id="details-toggle" class="quiet" aria-expanded="false" aria-controls="detail-fields">Детали</button><button class="primary">Записать</button></div>
+<div id="detail-fields" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда"></label><label class="field">Срок<input type="date" name="due"></label></div></form>
+<div class="canvas"><section id="calendar-view"><div class="heading"><h2><span id="month"></span><span id="year"></span></h2>
+<div class="monthnav"><button class="arrow" id="prev" aria-label="Предыдущий месяц">‹</button><button id="now">Сегодня</button><button class="arrow" id="next" aria-label="Следующий месяц">›</button></div></div>
+<div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="grid" id="grid"></div>
+<div class="legend"><span><i class="open">○</i> Открыто</span><span><i class="late">!</i> Просрочено</span><span><i class="done">✓</i> Готово</span></div></section>
+<section id="list-view" class="listview" hidden><div class="listhead"><h2 id="list-title">Все дела</h2></div><div id="items" class="items"></div></section></div></main>
+<dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><button class="primary day-add" id="day-add">＋ Дело на этот день</button></dialog>
+<dialog id="editor" aria-labelledby="form-title"><form id="edit"><h2 id="form-title">Изменить дело</h2>
+<label class="field">Что сделать?<input name="title" required></label><label class="field">С кем был созвон?<input name="person"></label><label class="field">Срок<input type="date" name="due"></label><div class="actions"><button class="quiet" type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
+<p id="feedback" role="status"></p>
+<script>
+const $ = id => document.getElementById(id);
+const key = 'obita-agreements-prototype-v1';
+const digits = n => String(n).padStart(2,'0');
+const dateKey = d => [d.getFullYear(),digits(d.getMonth()+1),digits(d.getDate())].join('-');
+const today = () => dateKey(new Date());
+const parseDay = s => new Date(s+'T12:00:00');
+const longDate = s => parseDay(s).toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric'});
+let selected = today();
+let tasks = [];
+let editing;
+let view='calendar';
+let feedbackTimeout;
+function announce(message) {
+  $('feedback').textContent=message;
+  clearTimeout(feedbackTimeout);
+  feedbackTimeout=setTimeout(()=>{$('feedback').textContent='';},4200);
+}
+try { tasks = JSON.parse(localStorage.getItem(key) || '[]'); }
+catch { $('feedback').textContent='Хранилище недоступно. Можно попробовать прототип в этой вкладке.'; }
+function commit(message) {
+  try { localStorage.setItem(key, JSON.stringify(tasks)); }
+  catch { message += ' Запись доступна только до закрытия или обновления вкладки.'; }
+  announce(message);
+  draw();
+}
+function showEditor(task) {
+  editing = task;
+  $('form-title').textContent = task ? 'Изменить запись' : 'Записать дело';
+  $('edit').reset();
+  if (task) {
+    for (const name of ['title','person','due']) $('edit').elements[name].value = task[name];
+  }
+  $('editor').showModal();
+}
+function list(container, items, empty) {
+  container.replaceChildren();
+  if (!items.length) {
+    const note=document.createElement('p');
+    note.className='empty';note.textContent=empty;container.append(note);return;
+  }
+  for (const task of items) {
+    const row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');
+    const copy=document.createElement('span'), meta=document.createElement('small'), edit=document.createElement('button');
+    row.className='row'; box.type='checkbox'; box.checked=task.done;
+    box.onchange=()=>{task.done=box.checked;commit(task.done?'Дело выполнено.':'Дело снова открыто.');};
+    const name=document.createElement('span');
+    name.className='taskname'; name.textContent=task.title; copy.append(name);
+    meta.textContent=[task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created)].filter(Boolean).join(' · ');
+    edit.className='edit-btn';edit.textContent='Изменить';edit.setAttribute('aria-label','Изменить: '+task.title);edit.onclick=()=>showEditor(task);
+    copy.append(meta);label.append(box,copy);row.append(label,edit);container.append(row);
+  }
+}
+function draw() {
+  const d=parseDay(selected), y=d.getFullYear(), m=d.getMonth(), grid=$('grid');
+  const unscheduled=tasks.filter(task=>!task.due);
+  $('inbox-count').textContent=unscheduled.filter(task=>!task.done).length;
+  $('calendar-view').hidden=view!=='calendar';
+  $('list-view').hidden=view==='calendar';
+  for(const tab of document.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
+  if(view!=='calendar'){
+    const visible=view==='inbox'?unscheduled:[...tasks];
+    visible.sort((a,b)=>Number(a.done)-Number(b.done)||(a.due||'9999').localeCompare(b.due||'9999'));
+    $('list-title').textContent=view==='inbox'?'Без срока':'Все дела';
+    list($('items'),visible,view==='inbox'?'Здесь появятся дела без даты.':'Запиши первое дело в строке выше.');
+  }
+  const monthName=d.toLocaleDateString('ru',{month:'long'});
+  $('month').textContent=monthName[0].toUpperCase()+monthName.slice(1);
+  $('year').textContent=y;
+  grid.replaceChildren();
+  const offset=(new Date(y,m,1).getDay()+6)%7;
+  const length=new Date(y,m+1,0).getDate();
+  const end=Math.ceil((offset+length)/7)*7-offset;
+  for(let day=1-offset;day<=end;day++){
+    const date=new Date(y,m,day);
+    if(day<1 || day>length){
+      const filler=document.createElement('span');
+      filler.className='filler'; filler.textContent=date.getDate(); filler.setAttribute('aria-hidden','true');
+      grid.append(filler);continue;
+    }
+    const iso=dateKey(date), items=tasks.filter(t=>t.due===iso);
+    const finished=items.filter(t=>t.done).length;
+    const pending=items.length-finished;
+    const button=document.createElement('button'), num=document.createElement('span');
+    button.className='day'+(selected===iso?' current':'')+(today()===iso?' today':'');
+    button.dataset.date=iso;
+    button.setAttribute('aria-pressed',String(selected===iso));
+    num.className='num'; num.textContent=day; button.append(num);
+    const labels=[longDate(iso)];
+    const badges=document.createElement('span'); badges.className='badges';button.append(badges);
+    if(iso===today()) labels.push('Сегодня');
+    function badge(count,kind,symbol,label){
+      if(!count)return;
+      const tag=document.createElement('span');
+      tag.className='tag '+kind;tag.textContent=symbol+' '+count;
+      badges.append(tag);labels.push(label+': '+count);
+    }
+    if(iso<today()) badge(pending,'late','!','Просрочено');
+    else badge(pending,'open','○','Открыто');
+    badge(finished,'done','✓','Готово');
+    button.setAttribute('aria-label',labels.join(', '));button.title=labels.join(' · ');
+    button.onclick=()=>{selected=iso;draw();grid.querySelector('[aria-pressed=true]').focus();$('agenda').showModal();};
+    grid.append(button);
+  }
+  $('day-heading').textContent=d.toLocaleDateString('ru',{day:'numeric',month:'long'});
+  list($('day-list'),tasks.filter(t=>t.due===selected),'На этот день дел пока нет.');
+}
+function read(form) {
+  const input=form.elements.title, title=input.value.trim();
+  if (!title) {input.value='';input.reportValidity();return;}
+  return {title, person:form.elements.person.value.trim(), due:form.elements.due.value};
+}
+function setDetails(expanded){
+  $('detail-fields').hidden=!expanded;
+  $('details-toggle').setAttribute('aria-expanded',String(expanded));
+}
+$('details-toggle').onclick=()=>setDetails($('detail-fields').hidden);
+for(const tab of document.querySelectorAll('[data-view]'))tab.onclick=()=>{view=tab.dataset.view;draw();};
+$('capture').onsubmit=e=>{
+  e.preventDefault();
+  const form=e.currentTarget,values=read(form);
+  if(!values)return;
+  tasks.unshift({...values,created:today(),done:false});
+  if(values.due)selected=values.due;
+  form.reset();setDetails(false);
+  commit(values.due?'Записано на '+longDate(values.due):'Записано в «Без срока».');
+  form.elements.title.focus();
+};
+$('close-agenda').onclick=()=>$('agenda').close();
+$('agenda').addEventListener('close',()=>document.querySelector('[data-date="'+selected+'"]')?.focus());
+$('day-add').onclick=()=>{showEditor(null);$('edit').elements.due.value=selected;};
+$('edit').onsubmit=e=>{
+  e.preventDefault();
+  const values=read(e.currentTarget);
+  if(!values)return;
+  let message='Изменения сохранены.';
+  if(editing) Object.assign(editing,values);
+  else {
+    tasks.unshift({...values,created:today(),done:false});
+    message=values.due?'Дело добавлено в календарь.':'Дело добавлено в «Без срока».';
+  }
+  if(values.due && !$('agenda').open) selected=values.due;
+  $('editor').close();commit(message);
+};
+$('cancel').onclick=()=>$('editor').close();
+function moveMonth(shift){const d=parseDay(selected);selected=dateKey(new Date(d.getFullYear(),d.getMonth()+shift,1));draw();}
+$('prev').onclick=()=>moveMonth(-1);$('next').onclick=()=>moveMonth(1);$('now').onclick=()=>{selected=today();draw();};
+draw();
+</script></body></html>
