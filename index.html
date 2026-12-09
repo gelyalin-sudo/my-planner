@@ -51,6 +51,7 @@ dialog{border:1px solid #cbbbc7;border-radius:13px;padding:18px;color:inherit;ba
 dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{margin-bottom:9px}.actions{margin-top:14px;justify-content:flex-end}dialog label.field{margin-top:9px}.day-add{margin-top:14px}.close{background:#f4eff2;border:0;border-radius:50%;height:26px;width:26px;font-size:1.05rem}
 #feedback:empty{display:none}#feedback{position:fixed;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);background:#382a35;color:white;border-radius:8px;font-size:.84rem;padding:7px 12px;box-shadow:0 3px 15px #382a3522;width:max-content;max-width:95vw}
 @media(max-width:560px){body{padding:8px 5px}.workspace{border-radius:12px}.appbar{padding:9px 8px;gap:4px}.identity{gap:4px}.mark{transform:scale(.82);width:24px}h1{font-size:.99rem}nav{gap:0}nav button{padding:5px 6px;font-size:.72rem}.capture{padding:9px 7px}.entry{gap:2px}.entry input{font-size:.86rem}.primary,.quiet{font-size:.74rem;padding:6px}.plus{padding-left:2px}.canvas{padding:0 7px 9px}.heading{min-height:47px}.day,.filler{height:48px;padding:3px}.num{height:18px;min-width:18px}.tag{padding:0 2px;gap:1px;font-size:.64rem}.badges{gap:1px}.week span{padding-left:4px}.legend{gap:9px}.filler{padding-left:6px}.row .tag{font-size:.7rem}}
+#sync-bar{padding:5px 17px;font-size:.75rem;color:var(--muted);border-bottom:1px solid var(--line)}#sync-bar button{padding:2px 7px;font-size:.75rem}
 .account-button{border:1px solid #aa8196;border-radius:7px;background:transparent;color:#fff;padding:5px 10px;font:inherit;font-size:.82rem}
 .appbar nav{margin-left:auto}
 #account-dialog p{font-size:.88rem;margin:.7rem 0;color:var(--muted);overflow-wrap:anywhere}
@@ -64,13 +65,14 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 <form id="capture" class="capture"><div class="entry"><span class="plus" aria-hidden="true">+</span><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" required>
 <button type="button" id="details-toggle" class="quiet" aria-expanded="false" aria-controls="detail-fields">Детали</button><button class="primary">Записать</button></div>
 <div id="detail-fields" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда"></label><label class="field">Срок<input type="date" name="due"></label></div></form>
+<div id="sync-bar"><span role="status" id="sync-label">Проверяем вход…</span> <button class="quiet" id="refresh-tasks" hidden>Обновить</button> <button class="quiet" id="import-tasks" hidden></button></div>
 <div class="canvas"><section id="calendar-view"><div class="heading"><h2><span id="month"></span><span id="year"></span></h2>
 <div class="monthnav"><button class="arrow" id="prev" aria-label="Предыдущий месяц">‹</button><button id="now">Сегодня</button><button class="arrow" id="next" aria-label="Следующий месяц">›</button></div></div>
 <div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="grid" id="grid"></div>
 <div class="legend"><span><i class="open">○</i> Открыто</span><span><i class="late">!</i> Просрочено</span><span><i class="done">✓</i> Готово</span></div></section>
 <section id="list-view" class="listview" hidden><div class="listhead"><h2 id="list-title">Все дела</h2></div><div id="items" class="items"></div></section></div></main>
-<dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><button class="primary day-add" id="day-add">＋ Дело на этот день</button></dialog>
-<dialog id="editor" aria-labelledby="form-title"><form id="edit"><h2 id="form-title">Изменить дело</h2>
+<dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><p id="day-error" role="status"></p><button class="primary day-add" id="day-add">＋ Дело на этот день</button></dialog>
+<dialog id="editor" aria-labelledby="form-title"><form id="edit"><p id="edit-error" role="status"></p><h2 id="form-title">Изменить дело</h2>
 <label class="field">Что сделать?<input name="title" required></label><label class="field">С кем был созвон?<input name="person"></label><label class="field">Срок<input type="date" name="due"></label><div class="actions"><button class="quiet" type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
 <dialog id="account-dialog" aria-labelledby="account-heading">
 <div class="dialog-head"><h2 id="account-heading">Вход в планер</h2><button id="account-close" class="close" aria-label="Закрыть окно входа">×</button></div>
@@ -79,14 +81,19 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 <label class="field">Пароль<input type="password" name="password" required autocomplete="current-password"></label>
 <div class="actions"><button type="button" id="auth-mode" class="quiet">Создать аккаунт</button><button id="auth-submit" class="primary">Войти</button></div>
 </form>
-<div id="account-info" hidden><p id="account-email"></p><p>Дела пока хранятся в браузере этого устройства.</p><button id="sign-out" class="quiet">Выйти на этом устройстве</button></div>
+<div id="account-info" hidden><p id="account-email"></p><p>Дела сохраняются в твоём аккаунте. На другом устройстве войди с той же почтой и обнови страницу.</p><button id="sign-out" class="quiet">Выйти на этом устройстве</button></div>
 <p id="auth-status" role="status" aria-live="polite"></p>
 </dialog>
 <p id="feedback" role="status"></p>
 <script>
 const $ = id => document.getElementById(id);
 const guestKey = 'obita-agreements-prototype-v1';
-let key = guestKey;
+let activeOwner = null;
+let epoch = 0;
+let taskBusy = false;
+let taskReady = false;
+let legacy = [];
+const columns = 'id,title,person,due,done,created';
 const digits = n => String(n).padStart(2,'0');
 const dateKey = d => [d.getFullYear(),digits(d.getMonth()+1),digits(d.getDate())].join('-');
 const today = () => dateKey(new Date());
@@ -103,18 +110,141 @@ function announce(message) {
   feedbackTimeout=setTimeout(()=>{$('feedback').textContent='';},4200);
 }
 function loadLocalTasks() {
-  try { tasks = JSON.parse(localStorage.getItem(key) || '[]'); }
+  try { tasks = JSON.parse(localStorage.getItem(guestKey) || '[]'); }
   catch { tasks = []; announce('Не удалось прочитать сохранённые на этом устройстве дела.'); }
 }
 loadLocalTasks();
 function commit(message) {
-  try { localStorage.setItem(key, JSON.stringify(tasks)); }
+  try { localStorage.setItem(guestKey, JSON.stringify(tasks)); }
   catch { message += ' Запись доступна только до закрытия или обновления вкладки.'; }
   announce(message);
   draw();
 }
+function lockTasks(locked) {
+  taskBusy = locked;
+  for (const id of ['capture','edit','items','day-list','day-add']) $(id).inert = locked;
+  $('refresh-tasks').disabled = locked;
+  $('import-tasks').disabled = locked;
+}
+lockTasks(true);
+function setSyncStatus(text) { $('sync-label').textContent = text; }
+function showImport() {
+  $('import-tasks').hidden = !legacy.length;
+  $('import-tasks').textContent = 'Перенести прежние дела (' + legacy.length + ')';
+}
+function prepareLegacy(owner) {
+  legacy = [];
+  if (owner) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(guestKey+'.'+owner) || '[]');
+      if (Array.isArray(saved)) legacy = saved;
+    } catch { announce('Не удалось прочитать прежние записи этого аккаунта.'); }
+  }
+  showImport();
+}
+async function refreshTasks() {
+  if (!activeOwner || taskBusy) return;
+  const version = epoch, owner = activeOwner;
+  lockTasks(true);
+  setSyncStatus('Загружаем дела…');
+  try {
+    const rows = [];
+    const pageSize = 250;
+    for (let start=0; ; start+=pageSize) {
+      const {data,error} = await client.from('tasks').select(columns).eq('user_id',owner)
+        .order('created',{ascending:false}).order('id').range(start,start+pageSize-1);
+      if (version !== epoch) return;
+      if (error) throw error;
+      rows.push(...data);
+      if (data.length < pageSize) break;
+    }
+    tasks = rows; taskReady = true;
+    setSyncStatus('Дела из аккаунта');
+    draw();
+  } catch {
+    if (version === epoch) setSyncStatus('Не удалось загрузить дела. Проверь сеть и нажми «Обновить».');
+  } finally { if (version === epoch) lockTasks(false); }
+}
+function normalize(values) {
+  return {...values, person:values.person || null, due:values.due || null};
+}
+async function saveTask(task, changes, form) {
+  if (taskBusy) return false;
+  if (!activeOwner) {
+    if (task) Object.assign(task,changes);
+    else tasks.unshift({...changes,created:today(),done:false});
+    commit('Сохранено на этом устройстве.');
+    return true;
+  }
+  if (!taskReady) {
+    announce('Сначала загрузи список кнопкой «Обновить».');
+    return false;
+  }
+  const version = epoch, owner = activeOwner;
+  lockTasks(true);
+  setSyncStatus('Сохраняем…');
+  try {
+    let row;
+    if (task) {
+      const {data,error} = await client.from('tasks').update(changes)
+        .eq('user_id',owner).eq('id',task.id).select(columns).single();
+      if (error) throw error;
+      row = data;
+    } else {
+      // Reuse the draft ID if the server saved the row but its response was lost.
+      const id = form.dataset.draftId || crypto.randomUUID();
+      form.dataset.draftId = id;
+      const {data,error} = await client.from('tasks').insert({
+        ...normalize(changes),id,user_id:owner,created:today(),done:false
+      }).select(columns).single();
+      if (error && error.code !== '23505') throw error;
+      if (error) {
+        const retry = await client.from('tasks').update(normalize(changes))
+          .eq('user_id',owner).eq('id',id).select(columns).single();
+        if (retry.error) throw retry.error;
+        row = retry.data;
+      } else row = data;
+    }
+    if (version !== epoch) return false;
+    const index = tasks.findIndex(item=>item.id===row.id);
+    if (index<0) tasks.unshift(row); else tasks[index]=row;
+    if (form) delete form.dataset.draftId;
+    setSyncStatus('Сохранено в аккаунте');
+    draw();
+    return true;
+  } catch {
+    if (version === epoch) {
+      const message='Не удалось подтвердить сохранение. Проверь сеть и повтори.';
+      setSyncStatus(message);
+      if ($('editor').open) $('edit-error').textContent=message;
+      if ($('agenda').open) $('day-error').textContent=message;
+    }
+    return false;
+  } finally { if (version===epoch) lockTasks(false); }
+}
+$('refresh-tasks').onclick=refreshTasks;
+$('import-tasks').onclick=async()=>{
+  if (!activeOwner || taskBusy || !taskReady || !legacy.length) return;
+  const version=epoch, owner=activeOwner, storageKey=guestKey+'.'+owner;
+  lockTasks(true);
+  try {
+    const rows=legacy.map(t=>({...normalize(t),id:t.id || crypto.randomUUID()}));
+    localStorage.setItem(storageKey,JSON.stringify(rows));
+    legacy=rows;
+    const {error}=await client.from('tasks').upsert(rows.map(t=>({...t,user_id:owner})),{onConflict:'id',ignoreDuplicates:true});
+    if (error) throw error;
+    if (version!==epoch) return;
+    localStorage.setItem(storageKey,'[]'); legacy=[];showImport();
+    lockTasks(false); await refreshTasks();
+  } catch { if (version===epoch) {lockTasks(false);setSyncStatus('Перенос не подтверждён. Прежние дела доступны для повторной попытки.');} }
+};
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && !$('editor').open) refreshTasks();
+});
 function showEditor(task) {
+  if (taskBusy) return;
   editing = task;
+  $('edit-error').textContent=''; delete $('edit').dataset.draftId;
   $('form-title').textContent = task ? 'Изменить запись' : 'Записать дело';
   $('edit').reset();
   if (task) {
@@ -132,7 +262,7 @@ function list(container, items, empty) {
     const row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');
     const copy=document.createElement('span'), meta=document.createElement('small'), edit=document.createElement('button');
     row.className='row'; box.type='checkbox'; box.checked=task.done;
-    box.onchange=()=>{task.done=box.checked;commit(task.done?'Дело выполнено.':'Дело снова открыто.');};
+    box.onchange=async()=>{const done=box.checked;box.checked=task.done;await saveTask(task,{done});};
     const name=document.createElement('span');
     name.className='taskname'; name.textContent=task.title; copy.append(name);
     meta.textContent=[task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created)].filter(Boolean).join(' · ');
@@ -188,7 +318,7 @@ function draw() {
     else badge(pending,'open','○','Открыто');
     badge(finished,'done','✓','Готово');
     button.setAttribute('aria-label',labels.join(', '));button.title=labels.join(' · ');
-    button.onclick=()=>{selected=iso;draw();grid.querySelector('[aria-pressed=true]').focus();$('agenda').showModal();};
+    button.onclick=()=>{$('day-error').textContent='';selected=iso;draw();grid.querySelector('[aria-pressed=true]').focus();$('agenda').showModal();};
     grid.append(button);
   }
   $('day-heading').textContent=d.toLocaleDateString('ru',{day:'numeric',month:'long'});
@@ -205,31 +335,30 @@ function setDetails(expanded){
 }
 $('details-toggle').onclick=()=>setDetails($('detail-fields').hidden);
 for(const tab of document.querySelectorAll('[data-view]'))tab.onclick=()=>{view=tab.dataset.view;draw();};
-$('capture').onsubmit=e=>{
+$('capture').onsubmit=async e=>{
   e.preventDefault();
   const form=e.currentTarget,values=read(form);
   if(!values)return;
-  tasks.unshift({...values,created:today(),done:false});
+  if (!await saveTask(null,values,form)) return;
   if(values.due)selected=values.due;
   form.reset();setDetails(false);
-  commit(values.due?'Записано на '+longDate(values.due):'Записано в «Без срока».');
+  draw();
   form.elements.title.focus();
 };
 $('close-agenda').onclick=()=>$('agenda').close();
 $('agenda').addEventListener('close',()=>document.querySelector('[data-date="'+selected+'"]')?.focus());
 $('day-add').onclick=()=>{showEditor(null);$('edit').elements.due.value=selected;};
-$('edit').onsubmit=e=>{
+$('edit').onsubmit=async e=>{
   e.preventDefault();
   const values=read(e.currentTarget);
   if(!values)return;
-  let message='Изменения сохранены.';
-  if(editing) Object.assign(editing,values);
-  else {
-    tasks.unshift({...values,created:today(),done:false});
-    message=values.due?'Дело добавлено в календарь.':'Дело добавлено в «Без срока».';
+  const changes={};
+  for(const [field,value] of Object.entries(values)) {
+    if (!editing || (editing[field] || '')!==value) changes[field]=activeOwner && !value ? null : value;
   }
+  if (Object.keys(changes).length && !await saveTask(editing,changes,e.target)) return;
   if(values.due && !$('agenda').open) selected=values.due;
-  $('editor').close();commit(message);
+  $('editor').close();draw();
 };
 $('cancel').onclick=()=>$('editor').close();
 function moveMonth(shift){const d=parseDay(selected);selected=dateKey(new Date(d.getFullYear(),d.getMonth()+shift,1));draw();}
@@ -264,13 +393,26 @@ function renderAccount() {
 }
 function applySession(session) {
   const next = session?.user ?? null;
-  if (account?.id !== next?.id) {
+  if (!initialized || account?.id !== next?.id) {
     for (const id of ['editor','agenda']) if ($(id).open) $(id).close();
     editing = null;
     $('capture').reset();
     setDetails(false);
-    key = next ? guestKey + '.' + next.id : guestKey;
-    loadLocalTasks();
+    epoch++;
+    activeOwner=next?.id ?? null;
+    delete $('capture').dataset.draftId;
+    lockTasks(false);
+    taskReady=!next;
+    prepareLegacy(activeOwner);
+    $('refresh-tasks').hidden=!next;
+    if (next) {
+      tasks=[];setSyncStatus('Загружаем дела…');
+      // Auth callbacks must release the session lock before calling PostgREST.
+      const version=epoch;
+      setTimeout(()=>{if(version===epoch) refreshTasks();},0);
+    } else {
+      loadLocalTasks();setSyncStatus('На этом устройстве · Войди для синхронизации');
+    }
     authStatus.textContent = '';
     accountForm.elements.password.value = '';
     registering = false;
@@ -350,6 +492,7 @@ async function startAuth() {
       $('account-dialog').showModal();
     }
   } catch (error) {
+    if (!initialized) {lockTasks(false);setSyncStatus('На этом устройстве · Сервис входа недоступен');}
     authStatus.textContent = 'Сервис входа недоступен. Проверь интернет и обнови страницу.';
     renderAccount();
   }
