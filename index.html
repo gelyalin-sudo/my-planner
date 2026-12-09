@@ -58,6 +58,12 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 #auth-status:not(:empty){color:var(--berry)}
 #account-form .actions{justify-content:space-between}
 @media(max-width:560px){.appbar{flex-wrap:wrap}.appbar nav{order:2;width:100%;margin:0}.appbar nav button{flex:1}.account-button{margin-left:auto}}
+.row.overdue{border-left:3px solid #b42336;background:#fff0f1;padding-left:8px}
+.row.overdue .taskname,.row.overdue small{color:#99172c}
+.late{background:#a51c32;color:white}
+.day-preview{width:100%;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;line-height:1.15}
+.day,.filler{height:63px}.day{gap:1px}
+@media(max-width:560px){.day,.filler{height:61px}.day-preview{font-size:.62rem}.badges{flex-wrap:wrap;row-gap:1px}.tag{line-height:1.15}}
 </style></head><body>
 <main class="workspace">
 <header class="appbar"><div class="identity"><span class="mark" aria-hidden="true"></span><h1>Планер</h1></div>
@@ -71,7 +77,7 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 <div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="grid" id="grid"></div>
 <div class="legend"><span><i class="open">○</i> Открыто</span><span><i class="late">!</i> Просрочено</span><span><i class="done">✓</i> Готово</span></div></section>
 <section id="list-view" class="listview" hidden><div class="listhead"><h2 id="list-title">Все дела</h2></div><div id="items" class="items"></div></section></div></main>
-<dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><p id="day-error" role="status"></p><button class="primary day-add" id="day-add">＋ Дело на этот день</button></dialog>
+<dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><p id="day-error" role="status"></p><button class="primary day-add" id="day-add">＋ Записать со сроком на этот день</button></dialog>
 <dialog id="editor" aria-labelledby="form-title"><form id="edit"><p id="edit-error" role="status"></p><h2 id="form-title">Изменить дело</h2>
 <label class="field">Что сделать?<input name="title" required></label><label class="field">С кем был созвон?<input name="person"></label><label class="field">Срок<input type="date" name="due"></label><div class="actions"><button class="quiet" type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
 <dialog id="account-dialog" aria-labelledby="account-heading">
@@ -239,7 +245,7 @@ $('import-tasks').onclick=async()=>{
   } catch { if (version===epoch) {lockTasks(false);setSyncStatus('Перенос не подтверждён. Прежние дела доступны для повторной попытки.');} }
 };
 document.addEventListener('visibilitychange',()=>{
-  if (!document.hidden && !$('editor').open) refreshTasks();
+  if (!document.hidden && !$('editor').open) {draw();refreshTasks();}
 });
 function showEditor(task) {
   if (taskBusy) return;
@@ -252,26 +258,37 @@ function showEditor(task) {
   }
   $('editor').showModal();
 }
+function isOverdue(task, currentDate) {
+  return !task.done && Boolean(task.due) && task.due < currentDate;
+}
+function orderTasks(a, b, currentDate) {
+  return Number(isOverdue(b,currentDate))-Number(isOverdue(a,currentDate))
+    || Number(a.done)-Number(b.done)
+    || (a.due || '9999').localeCompare(b.due || '9999');
+}
 function list(container, items, empty) {
   container.replaceChildren();
   if (!items.length) {
     const note=document.createElement('p');
     note.className='empty';note.textContent=empty;container.append(note);return;
   }
-  for (const task of items) {
+  const currentDate=today();
+  for (const task of [...items].sort((a,b)=>orderTasks(a,b,currentDate))) {
     const row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');
     const copy=document.createElement('span'), meta=document.createElement('small'), edit=document.createElement('button');
-    row.className='row'; box.type='checkbox'; box.checked=task.done;
+    const late=isOverdue(task,currentDate);
+    row.className=late?'row overdue':'row'; box.type='checkbox'; box.checked=task.done;
     box.onchange=async()=>{const done=box.checked;box.checked=task.done;await saveTask(task,{done});};
     const name=document.createElement('span');
     name.className='taskname'; name.textContent=task.title; copy.append(name);
-    meta.textContent=[task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created)].filter(Boolean).join(' · ');
+    meta.textContent=[late?'! Просрочено':'', task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created)].filter(Boolean).join(' · ');
     edit.className='edit-btn';edit.textContent='Изменить';edit.setAttribute('aria-label','Изменить: '+task.title);edit.onclick=()=>showEditor(task);
     copy.append(meta);label.append(box,copy);row.append(label,edit);container.append(row);
   }
 }
 function draw() {
   const d=parseDay(selected), y=d.getFullYear(), m=d.getMonth(), grid=$('grid');
+  const currentDate=today();
   const unscheduled=tasks.filter(task=>!task.due);
   $('inbox-count').textContent=unscheduled.filter(task=>!task.done).length;
   $('calendar-view').hidden=view!=='calendar';
@@ -279,7 +296,6 @@ function draw() {
   for(const tab of document.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
   if(view!=='calendar'){
     const visible=view==='inbox'?unscheduled:[...tasks];
-    visible.sort((a,b)=>Number(a.done)-Number(b.done)||(a.due||'9999').localeCompare(b.due||'9999'));
     $('list-title').textContent=view==='inbox'?'Без срока':'Все дела';
     list($('items'),visible,view==='inbox'?'Здесь появятся дела без даты.':'Запиши первое дело в строке выше.');
   }
@@ -297,9 +313,10 @@ function draw() {
       filler.className='filler'; filler.textContent=date.getDate(); filler.setAttribute('aria-hidden','true');
       grid.append(filler);continue;
     }
-    const iso=dateKey(date), items=tasks.filter(t=>t.due===iso);
+    const iso=dateKey(date), items=tasks.filter(t=>t.created===iso);
     const finished=items.filter(t=>t.done).length;
-    const pending=items.length-finished;
+    const late=items.filter(t=>isOverdue(t,currentDate)).length;
+    const open=items.length-finished-late;
     const button=document.createElement('button'), num=document.createElement('span');
     button.className='day'+(selected===iso?' current':'')+(today()===iso?' today':'');
     button.dataset.date=iso;
@@ -314,16 +331,29 @@ function draw() {
       tag.className='tag '+kind;tag.textContent=symbol+' '+count;
       badges.append(tag);labels.push(label+': '+count);
     }
-    if(iso<today()) badge(pending,'late','!','Просрочено');
-    else badge(pending,'open','○','Открыто');
+    badge(late,'late','!','Просрочено');
+    badge(open,'open','○','Открыто');
     badge(finished,'done','✓','Готово');
+    const firstOpen=items.find(t=>isOverdue(t,currentDate)) || items.find(t=>!t.done);
+    if(firstOpen){
+      const preview=document.createElement('span');
+      preview.className='day-preview'; preview.textContent=firstOpen.title;button.append(preview);
+      labels.push(firstOpen.title);
+    }
     button.setAttribute('aria-label',labels.join(', '));button.title=labels.join(' · ');
     button.onclick=()=>{$('day-error').textContent='';selected=iso;draw();grid.querySelector('[aria-pressed=true]').focus();$('agenda').showModal();};
     grid.append(button);
   }
   $('day-heading').textContent=d.toLocaleDateString('ru',{day:'numeric',month:'long'});
-  list($('day-list'),tasks.filter(t=>t.due===selected),'На этот день дел пока нет.');
+  list($('day-list'),tasks.filter(t=>t.created===selected),'В этот день записей пока нет.');
 }
+// Deadlines include the whole due date in the user's local time.
+function scheduleDateChange() {
+  const next=new Date();
+  next.setHours(24,0,0,0);
+  setTimeout(()=>{draw();scheduleDateChange();},next.getTime()-Date.now()+100);
+}
+scheduleDateChange();
 function read(form) {
   const input=form.elements.title, title=input.value.trim();
   if (!title) {input.value='';input.reportValidity();return;}
@@ -340,7 +370,7 @@ $('capture').onsubmit=async e=>{
   const form=e.currentTarget,values=read(form);
   if(!values)return;
   if (!await saveTask(null,values,form)) return;
-  if(values.due)selected=values.due;
+  selected=today();
   form.reset();setDetails(false);
   draw();
   form.elements.title.focus();
@@ -357,7 +387,10 @@ $('edit').onsubmit=async e=>{
     if (!editing || (editing[field] || '')!==value) changes[field]=activeOwner && !value ? null : value;
   }
   if (Object.keys(changes).length && !await saveTask(editing,changes,e.target)) return;
-  if(values.due && !$('agenda').open) selected=values.due;
+  if(!editing){
+    if ($('agenda').open) $('agenda').close();
+    selected=today();
+  }
   $('editor').close();draw();
 };
 $('cancel').onclick=()=>$('editor').close();
