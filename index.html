@@ -51,10 +51,16 @@ dialog{border:1px solid #cbbbc7;border-radius:13px;padding:18px;color:inherit;ba
 dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{margin-bottom:9px}.actions{margin-top:14px;justify-content:flex-end}dialog label.field{margin-top:9px}.day-add{margin-top:14px}.close{background:#f4eff2;border:0;border-radius:50%;height:26px;width:26px;font-size:1.05rem}
 #feedback:empty{display:none}#feedback{position:fixed;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);background:#382a35;color:white;border-radius:8px;font-size:.84rem;padding:7px 12px;box-shadow:0 3px 15px #382a3522;width:max-content;max-width:95vw}
 @media(max-width:560px){body{padding:8px 5px}.workspace{border-radius:12px}.appbar{padding:9px 8px;gap:4px}.identity{gap:4px}.mark{transform:scale(.82);width:24px}h1{font-size:.99rem}nav{gap:0}nav button{padding:5px 6px;font-size:.72rem}.capture{padding:9px 7px}.entry{gap:2px}.entry input{font-size:.86rem}.primary,.quiet{font-size:.74rem;padding:6px}.plus{padding-left:2px}.canvas{padding:0 7px 9px}.heading{min-height:47px}.day,.filler{height:48px;padding:3px}.num{height:18px;min-width:18px}.tag{padding:0 2px;gap:1px;font-size:.64rem}.badges{gap:1px}.week span{padding-left:4px}.legend{gap:9px}.filler{padding-left:6px}.row .tag{font-size:.7rem}}
+.account-button{border:1px solid #aa8196;border-radius:7px;background:transparent;color:#fff;padding:5px 10px;font:inherit;font-size:.82rem}
+.appbar nav{margin-left:auto}
+#account-dialog p{font-size:.88rem;margin:.7rem 0;color:var(--muted);overflow-wrap:anywhere}
+#auth-status:not(:empty){color:var(--berry)}
+#account-form .actions{justify-content:space-between}
+@media(max-width:560px){.appbar{flex-wrap:wrap}.appbar nav{order:2;width:100%;margin:0}.appbar nav button{flex:1}.account-button{margin-left:auto}}
 </style></head><body>
 <main class="workspace">
 <header class="appbar"><div class="identity"><span class="mark" aria-hidden="true"></span><h1>Планер</h1></div>
-<nav aria-label="Вид планера"><button data-view="calendar" aria-pressed="true">Календарь</button><button data-view="list" aria-pressed="false">Список</button><button data-view="inbox" aria-pressed="false">Без срока <span id="inbox-count">0</span></button></nav></header>
+<nav aria-label="Вид планера"><button data-view="calendar" aria-pressed="true">Календарь</button><button data-view="list" aria-pressed="false">Список</button><button data-view="inbox" aria-pressed="false">Без срока <span id="inbox-count">0</span></button></nav><button id="account-button" class="account-button">Войти</button></header>
 <form id="capture" class="capture"><div class="entry"><span class="plus" aria-hidden="true">+</span><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" required>
 <button type="button" id="details-toggle" class="quiet" aria-expanded="false" aria-controls="detail-fields">Детали</button><button class="primary">Записать</button></div>
 <div id="detail-fields" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда"></label><label class="field">Срок<input type="date" name="due"></label></div></form>
@@ -66,10 +72,21 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 <dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><button class="primary day-add" id="day-add">＋ Дело на этот день</button></dialog>
 <dialog id="editor" aria-labelledby="form-title"><form id="edit"><h2 id="form-title">Изменить дело</h2>
 <label class="field">Что сделать?<input name="title" required></label><label class="field">С кем был созвон?<input name="person"></label><label class="field">Срок<input type="date" name="due"></label><div class="actions"><button class="quiet" type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
+<dialog id="account-dialog" aria-labelledby="account-heading">
+<div class="dialog-head"><h2 id="account-heading">Вход в планер</h2><button id="account-close" class="close" aria-label="Закрыть окно входа">×</button></div>
+<form id="account-form">
+<label class="field">Почта<input type="email" name="email" required autocomplete="email"></label>
+<label class="field">Пароль<input type="password" name="password" required autocomplete="current-password"></label>
+<div class="actions"><button type="button" id="auth-mode" class="quiet">Создать аккаунт</button><button id="auth-submit" class="primary">Войти</button></div>
+</form>
+<div id="account-info" hidden><p id="account-email"></p><p>Дела пока хранятся в браузере этого устройства.</p><button id="sign-out" class="quiet">Выйти на этом устройстве</button></div>
+<p id="auth-status" role="status" aria-live="polite"></p>
+</dialog>
 <p id="feedback" role="status"></p>
 <script>
 const $ = id => document.getElementById(id);
-const key = 'obita-agreements-prototype-v1';
+const guestKey = 'obita-agreements-prototype-v1';
+let key = guestKey;
 const digits = n => String(n).padStart(2,'0');
 const dateKey = d => [d.getFullYear(),digits(d.getMonth()+1),digits(d.getDate())].join('-');
 const today = () => dateKey(new Date());
@@ -85,8 +102,11 @@ function announce(message) {
   clearTimeout(feedbackTimeout);
   feedbackTimeout=setTimeout(()=>{$('feedback').textContent='';},4200);
 }
-try { tasks = JSON.parse(localStorage.getItem(key) || '[]'); }
-catch { $('feedback').textContent='Хранилище недоступно. Можно попробовать прототип в этой вкладке.'; }
+function loadLocalTasks() {
+  try { tasks = JSON.parse(localStorage.getItem(key) || '[]'); }
+  catch { tasks = []; announce('Не удалось прочитать сохранённые на этом устройстве дела.'); }
+}
+loadLocalTasks();
 function commit(message) {
   try { localStorage.setItem(key, JSON.stringify(tasks)); }
   catch { message += ' Запись доступна только до закрытия или обновления вкладки.'; }
@@ -215,4 +235,124 @@ $('cancel').onclick=()=>$('editor').close();
 function moveMonth(shift){const d=parseDay(selected);selected=dateKey(new Date(d.getFullYear(),d.getMonth()+shift,1));draw();}
 $('prev').onclick=()=>moveMonth(-1);$('next').onclick=()=>moveMonth(1);$('now').onclick=()=>{selected=today();draw();};
 draw();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script>
+const projectUrl = 'https://ufbweptclcmmfvyvisuw.supabase.co';
+const publishableKey = 'sb_publishable_xtwMYKX0EGQrCo5dOfCf3A_zNLKmwwm';
+const siteUrl = 'https://gelyalin-sudo.github.io/my-planner/';
+const accountForm = $('account-form');
+const authStatus = $('auth-status');
+let account = null;
+let client;
+let registering = false;
+let authBusy = false;
+let initialized = false;
+
+function renderAccount() {
+  $('account-button').textContent = account ? 'Мой аккаунт' : 'Войти';
+  $('account-heading').textContent = account ? 'Мой аккаунт' : registering ? 'Создать аккаунт' : 'Вход в планер';
+  $('account-info').hidden = !account;
+  accountForm.hidden = !!account;
+  $('account-email').textContent = account ? account.email : '';
+  $('auth-mode').textContent = registering ? 'Уже есть аккаунт' : 'Создать аккаунт';
+  $('auth-submit').textContent = registering ? 'Зарегистрироваться' : 'Войти';
+  accountForm.elements.password.autocomplete = registering ? 'new-password' : 'current-password';
+  $('auth-submit').disabled = !initialized || authBusy;
+  $('auth-mode').disabled = authBusy;
+  $('sign-out').disabled = authBusy;
+}
+function applySession(session) {
+  const next = session?.user ?? null;
+  if (account?.id !== next?.id) {
+    for (const id of ['editor','agenda']) if ($(id).open) $(id).close();
+    editing = null;
+    $('capture').reset();
+    setDetails(false);
+    key = next ? guestKey + '.' + next.id : guestKey;
+    loadLocalTasks();
+    authStatus.textContent = '';
+    accountForm.elements.password.value = '';
+    registering = false;
+    draw();
+  }
+  account = next;
+  initialized = true;
+  renderAccount();
+}
+function explainAuthError(error) {
+  const messages = {
+    invalid_credentials:'Проверь почту и пароль. Для первого входа нажми «Создать аккаунт».',
+    email_not_confirmed:'Открой письмо Supabase и подтверди почту, затем войди.',
+    email_address_not_authorized:'Почтовая служба этого учебного проекта отправляет письма участникам проекта Supabase. Используй почту владельца проекта.',
+    over_email_send_rate_limit:'Достигнут лимит писем. Попробуй запросить письмо позже.',
+    over_request_rate_limit:'Слишком много запросов. Попробуй позже.',
+    weak_password:'Выбери более длинный пароль.',
+    otp_expired:'Ссылка в письме уже использована или устарела. Попробуй войти или повторить регистрацию.'
+  };
+  return messages[error?.code] || 'Не удалось выполнить запрос. Проверь соединение и попробуй ещё раз.';
+}
+$('account-button').onclick = () => {
+  $('account-dialog').showModal();
+  if (!account) accountForm.elements.email.focus();
+};
+$('account-close').onclick = () => $('account-dialog').close();
+$('account-dialog').addEventListener('close', () => { accountForm.elements.password.value = ''; });
+$('auth-mode').onclick = () => {
+  registering = !registering;
+  authStatus.textContent = registering ? 'Для учебного проекта используй почту своего аккаунта Supabase. Придумай отдельный пароль планера.' : '';
+  accountForm.elements.password.value = '';
+  renderAccount();
+};
+accountForm.onsubmit = async event => {
+  event.preventDefault();
+  if (!initialized || authBusy || !client) return;
+  authBusy = true; renderAccount();
+  const credentials = {email:accountForm.elements.email.value.trim(),password:accountForm.elements.password.value};
+  authStatus.textContent = 'Подключаемся…';
+  try {
+    if (registering) {
+      const {data,error} = await client.auth.signUp({...credentials,options:{emailRedirectTo:siteUrl}});
+      if (error) throw error;
+      registering = false;
+      accountForm.elements.password.value = '';
+      if (data.session) applySession(data.session);
+      authStatus.textContent = data.session ? 'Ты вошла в планер.' : 'Проверь почту и подтверди регистрацию по ссылке. Если уже регистрировалась, войди со своим паролем.';
+    } else {
+      const {data,error} = await client.auth.signInWithPassword(credentials);
+      if (error) throw error;
+      applySession(data.session);
+      authStatus.textContent = 'Ты вошла в планер.';
+    }
+  } catch (error) { authStatus.textContent = explainAuthError(error); }
+  finally { authBusy = false; renderAccount(); }
+};
+$('sign-out').onclick = async () => {
+  authBusy = true; renderAccount();
+  try {
+    const {error} = await client.auth.signOut({scope:'local'});
+    if (error) throw error;
+    applySession(null);authStatus.textContent = 'На этом устройстве выполнен выход.';
+  } catch (error) { authStatus.textContent = explainAuthError(error); }
+  finally { authBusy = false; renderAccount(); }
+};
+async function startAuth() {
+  renderAccount();
+  const callbackError = new URLSearchParams(location.hash.slice(1)).get('error_code');
+  try {
+    client = window.supabase.createClient(projectUrl,publishableKey,{auth:{storageKey:'my-planner.session.v1'}});
+    client.auth.onAuthStateChange((_event,session) => applySession(session));
+    const {error} = await client.auth.getSession();
+    if (error) throw error;
+    if (callbackError) {
+      authStatus.textContent = explainAuthError({code:callbackError});
+      history.replaceState(null,'',location.pathname+location.search);
+      $('account-dialog').showModal();
+    }
+  } catch (error) {
+    authStatus.textContent = 'Сервис входа недоступен. Проверь интернет и обнови страницу.';
+    renderAccount();
+  }
+}
+startAuth();
 </script></body></html>
