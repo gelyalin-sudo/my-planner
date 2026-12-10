@@ -1,120 +1,381 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#382834"><title>Планер · Договорённости</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fffafb">
+<title>Pinknotes — личный планер</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc6d9'/%3E%3Cpath d='M6 16l7 6L26 9' fill='none' stroke='%23882d51' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
-:root{--ink:#30232c;--plum:#392a37;--muted:#746772;--pink:#edb6cb;--berry:#942956;--line:#e7dfe4;--surface:#fffefe;font:15px/1.4 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#eee9ed}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 16% 0,#f7e4ed 0,transparent 46%),linear-gradient(125deg,#f3eef1,#e9e7eb);padding:clamp(14px,5vh,48px) 12px}
-button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #bf638c;outline-offset:2px}[hidden]{display:none!important}
-.workspace{position:relative;max-width:838px;margin:0 auto;background:var(--surface);border-radius:18px;box-shadow:0 16px 44px -22px #462a4080,0 2px 5px #42213b16;border:1px solid #cfc1cb;overflow:hidden}
-.appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--plum);color:white;padding:12px 18px}
-.identity{display:flex;align-items:center;gap:9px}h1{font-size:1.13rem;letter-spacing:-.045em;line-height:1;margin:0;font-weight:650}
-.mark{width:28px;height:27px;position:relative;transform:rotate(-8deg)}
-.mark:before,.mark:after{content:"";position:absolute;width:16px;height:21px;border:1px solid #f6c2d9;border-radius:2px;top:3px;left:2px;transform:skewY(9deg);background:#af6e91}.mark:after{left:10px;top:4px;background:linear-gradient(160deg,#ffe1ee 0 55%,#edb2cd 56%);transform:skewY(-16deg)}
-nav{display:flex;gap:2px;background:#2b202b;border-radius:8px;padding:3px}
-nav button{display:flex;gap:5px;align-items:center;justify-content:center;background:transparent;color:#eadce5;font-weight:550;border:0;border-radius:6px;padding:5px 11px;font-size:.83rem}
-nav button[aria-pressed=true]{background:#f2c8db;color:#431f34}
-#inbox-count{padding:0 5px;border-radius:4px;font-size:.74rem;background:#ffffff24}nav button[aria-pressed=true] #inbox-count{background:#80345622}
-.capture{padding:12px 17px;border-bottom:1px solid var(--line);background:#fcf8fa}
-.entry{display:flex;align-items:center;gap:6px;padding:4px;border:1px solid #cdb8c5;border-radius:9px;background:white;box-shadow:0 1px 2px #41163206}.entry:focus-within{border-color:#a65b7f;box-shadow:0 0 0 2px #ead1dd}
-.plus{color:var(--berry);font-size:1.45rem;line-height:1;padding-left:6px}
-.entry input{flex:1;min-width:0;border:0;background:transparent;padding:5px;color:var(--ink);outline:none}.entry input::placeholder{color:#72626c}
-.primary,.quiet,.small-btn,.edit-btn{border:0;border-radius:6px;font-size:.83rem;padding:6px 10px;font-weight:550}
-.primary{color:white;background:#742b50}.quiet{background:#f2edf0;color:#5c4653}.small-btn{color:#493d47;background:white;border:1px solid #d9cfd6}.edit-btn{font-weight:500;background:transparent;color:var(--berry);padding:4px}
-button:hover{filter:brightness(.96)}
-#detail-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}label.field{display:grid;gap:3px;color:var(--muted);font-size:.79rem}label.field input{min-width:0;width:100%;border:1px solid #cabac4;border-radius:6px;background:white;color:var(--ink);padding:5px 7px}
-.canvas{padding:0 18px 11px}
-.heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:62px}
-h2{font-size:clamp(1.45rem,3vw,2rem);font-weight:600;line-height:1.13;letter-spacing:-.06em;margin:0}
-#year{font-weight:400;color:#8c7684;font-size:.64em;letter-spacing:-.035em;margin-left:6px}
-.monthnav,.actions,.legend,.listhead,.dialog-head{display:flex;align-items:center;gap:5px}
-.monthnav button{font-size:.8rem;border:1px solid #ded3db;background:#fff;border-radius:6px;padding:3px 8px;min-height:27px}
-.monthnav .arrow{font-size:1.05rem;line-height:1}
-.week,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.week{border-block:1px solid var(--line);color:var(--muted);font-size:.71rem;font-weight:650}.week span{padding:5px 8px}
-.day,.filler{position:relative;min-width:0;height:54px;border:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:white;padding:4px 6px}
-.grid>:nth-child(7n){border-right:0}.day:nth-child(7n),.day:nth-child(7n - 1){background:#fcf7fa}
-.day{display:flex;flex-direction:column;align-items:start;gap:3px;text-align:left;border-radius:0}
-.day:focus-visible{z-index:1;outline-offset:-2px}.day:hover{background:#f6e7ee}.day.current{box-shadow:inset 0 0 0 1.5px #b3648e;background:#fcf0f6}
-.num,.filler{font-variant-numeric:tabular-nums;font-weight:550;font-size:.8rem}
-.num{height:20px;min-width:20px;display:grid;place-items:center;border-radius:5px}.today .num{background:var(--plum);color:white}.filler{color:#ad9da8;background:#faf8fa;padding:6px 10px}
-.badges{display:flex;gap:3px;min-width:0;align-items:center}
-.tag,.legend i{display:inline-flex;align-items:center;gap:3px;border-radius:4px;font-style:normal;font-weight:650;font-size:.72rem;padding:1px 4px;line-height:1.35}
-.open{background:#f7d2e2;color:#7e234b}.late{background:#8d2b53;color:white}.done{background:#e1eee6;color:#335747}
-.legend{gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.71rem;padding-top:9px}.legend span{display:flex;align-items:center;gap:4px}
-.listview{min-height:17rem}.listhead,.dialog-head{justify-content:space-between}.listhead{padding:17px 0 11px;border-bottom:1px solid var(--line)}
-.items{max-height:clamp(220px,45vh,430px);overflow:auto}.empty{color:var(--muted);font-size:.9rem;padding:20px 4px}
-.row{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding:8px 1px}
-.row label{display:flex;align-items:start;gap:7px;flex:1;min-width:0;overflow-wrap:anywhere}
-.row input{accent-color:var(--berry);width:15px;height:15px;margin:3px 0 0}.row small{font-size:.74rem;display:block;color:var(--muted);margin-top:2px}.row:has(input:checked) .taskname{text-decoration:line-through;color:var(--muted)}
-dialog{border:1px solid #cbbbc7;border-radius:13px;padding:18px;color:inherit;background:white;box-shadow:0 12px 50px #3c263660;width:min(92vw,395px)}
-dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{margin-bottom:9px}.actions{margin-top:14px;justify-content:flex-end}dialog label.field{margin-top:9px}.day-add{margin-top:14px}.close{background:#f4eff2;border:0;border-radius:50%;height:26px;width:26px;font-size:1.05rem}
-#feedback:empty{display:none}#feedback{position:fixed;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);background:#382a35;color:white;border-radius:8px;font-size:.84rem;padding:7px 12px;box-shadow:0 3px 15px #382a3522;width:max-content;max-width:95vw}
-@media(max-width:560px){body{padding:8px 5px}.workspace{border-radius:12px}.appbar{padding:9px 8px;gap:4px}.identity{gap:4px}.mark{transform:scale(.82);width:24px}h1{font-size:.99rem}nav{gap:0}nav button{padding:5px 6px;font-size:.72rem}.capture{padding:9px 7px}.entry{gap:2px}.entry input{font-size:.86rem}.primary,.quiet{font-size:.74rem;padding:6px}.plus{padding-left:2px}.canvas{padding:0 7px 9px}.heading{min-height:47px}.day,.filler{height:48px;padding:3px}.num{height:18px;min-width:18px}.tag{padding:0 2px;gap:1px;font-size:.64rem}.badges{gap:1px}.week span{padding-left:4px}.legend{gap:9px}.filler{padding-left:6px}.row .tag{font-size:.7rem}}
-#sync-bar{padding:5px 17px;font-size:.75rem;color:var(--muted);border-bottom:1px solid var(--line)}#sync-bar button{padding:2px 7px;font-size:.75rem}
-.account-button{border:1px solid #aa8196;border-radius:7px;background:transparent;color:#fff;padding:5px 10px;font:inherit;font-size:.82rem}
-.appbar nav{margin-left:auto}
-#account-dialog p{font-size:.88rem;margin:.7rem 0;color:var(--muted);overflow-wrap:anywhere}
-#auth-status:not(:empty){color:var(--berry)}
-#account-form .actions{justify-content:space-between}
-@media(max-width:560px){.appbar{flex-wrap:wrap}.appbar nav{order:2;width:100%;margin:0}.appbar nav button{flex:1}.account-button{margin-left:auto}}
-.row.overdue{border-left:3px solid #b42336;background:#fff0f1;padding-left:8px}
-.row.overdue .taskname,.row.overdue small{color:#99172c}
-.late{background:#a51c32;color:white}
-.day-preview{width:100%;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;line-height:1.15}
-.day,.filler{height:63px}.day{gap:1px}
-@media(max-width:560px){.day,.filler{height:61px}.day-preview{font-size:.62rem}.badges{flex-wrap:wrap;row-gap:1px}.tag{line-height:1.15}}
-#deadlines{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.deadline-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;background:#fcf8fa}
-.deadline-bar strong{font-size:.8rem;margin-right:3px}
-.deadline-bar button{border:1px solid transparent;border-radius:6px;font-size:.78rem;font-weight:600;padding:4px 8px}
-#due-today,.due-label.today-label{background:#fff0c8;color:#724500}
-#due-tomorrow,.due-label.tomorrow-label{background:#f9e0eb;color:#783254}
-.deadline-bar button[aria-expanded=true]{border-color:currentColor}
-.deadline-bar button:disabled{opacity:.5;cursor:default}
-.due-label{display:inline-block;border-radius:4px;font-size:.73rem;font-weight:650;margin-left:5px;padding:1px 5px}
-#deadline-items{max-height:12rem;padding:0 8px}
-.review-fields select{font:inherit;color:var(--ink);border:1px solid #cabac4;border-radius:6px;background:white;padding:6px}
-.review-fields{margin-top:12px;border-top:1px solid var(--line)}
-.review-fields .flag{display:flex;align-items:center;gap:6px;font-size:.84rem;margin-top:8px}
-.flag input{accent-color:var(--berry)}
-#week-view{padding:15px 0}.report-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#week-range{font-size:.88rem;font-weight:600}.report-note{font-size:.84rem;color:var(--muted)}
-.group-heading{font-size:.83rem;margin:14px 0 5px;color:var(--muted)}.week-group{border-top:1px solid var(--line);padding:7px 2px}.week-group summary{cursor:pointer;font-size:.9rem;font-weight:550}
-.week-group summary span{float:right;color:var(--berry);background:#f7e9f0;border-radius:4px;padding:0 6px}
-.week-group .items{margin:4px 0 0 9px}
-</style></head><body>
+:root{color-scheme:light;--ink:#322633;--muted:#786b76;--rose:#aa305a;--tint:#ffedf3;--line:#ebe5e9;--late:#bc273e;--green:#327062;--shadow:0 3px 12px #49213605,0 1px 3px #49213605;--ease:cubic-bezier(.22,.75,.28,1);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#f8f6f7}
+body,h1,h2,h3,p{margin:0}
+body{min-width:300px}
+button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit;min-width:0}
+button{padding:0;background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:550;transition:color .16s,background-color .16s,box-shadow .16s,transform .16s var(--ease)}
+button:hover{color:var(--rose)}button:active:not(:disabled){transform:scale(.97)}
+button:disabled{cursor:default;opacity:.55}input,textarea,select{accent-color:var(--rose)}input::placeholder,textarea::placeholder{color:#918390}
+:focus-visible{outline:3px solid #c3447794;outline-offset:2px}
+[hidden],p:empty{display:none!important}
+i[data-icon]{display:inline-flex;flex:none}i svg{width:1.25em;height:1.25em;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.top{background:white;border-bottom:1px solid var(--line)}
+.bar,.workspace{width:min(1380px,93%);margin:auto}
+.bar,.user,nav,.tools,.entry,.legend,.dayhead,.actions,.dialog-head,.monthnav,.deadline-bar,.listhead,.report-heading,.presets,.search{display:flex;align-items:center}
+.bar{min-height:74px;justify-content:space-between;gap:16px}
+.logo{font-family:"Trebuchet MS",sans-serif;font-size:24px;font-weight:700;letter-spacing:-1.15px;gap:9px}
+.logo svg{transition:transform .45s var(--ease)}.logo:hover svg{transform:rotate(-10deg)}
+nav{align-self:stretch;gap:clamp(12px,2.3vw,42px)}
+nav button{color:#706470;font-size:14px;position:relative;height:100%;white-space:nowrap}
+nav button:after{content:"";position:absolute;bottom:-1px;height:3px;background:#c44474;border-radius:3px;inset-inline:0;transform:scaleX(0);transition:transform .27s var(--ease)}
+nav button[aria-pressed=true]{color:var(--rose)}nav button[aria-pressed=true]:after{transform:scaleX(1)}
+#inbox-count{background:var(--tint);font-size:12px;min-width:20px;padding:1px 5px;border-radius:8px;color:var(--rose)}
+.user{min-width:144px;justify-content:flex-end;gap:8px}
+#account-button,#refresh-tasks,.close,#day-add{border-radius:50%;width:36px;height:36px}
+#account-button{border-radius:11px;width:auto;padding:0 13px;height:38px;border:1px solid #e6dbe0;font-size:14px}
+#refresh-tasks:hover,#account-button:hover,.close:hover,#day-add:hover{background:var(--tint);color:var(--rose)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,29vw,410px);grid-template-rows:auto 1fr;gap:14px clamp(18px,1.9vw,32px);padding:clamp(20px,3.7vh,48px) 0 28px;align-items:start}
+.paper,#capture{background:#fff;box-shadow:var(--shadow);border:1px solid var(--line);border-radius:20px;min-width:0}
+#calendar-view,.wide{grid-area:1/1/3/2;overflow:hidden}
+#capture-area{grid-area:1/2;min-width:0}
+#agenda{grid-area:2/2;align-self:stretch;overflow:hidden;min-height:300px}
+.scene{height:clamp(134px,14vw,186px);position:relative;isolation:isolate;overflow:hidden;background:#fce2eb;display:flex;align-items:center}
+.landscape{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.heading{margin-left:4.1%}
+h1,h2,h3{font-weight:650;letter-spacing:-.04em;line-height:1.15}
+h1{font-size:30px}h2{font-size:21px}h3{font-size:16px}
+.heading h1{font:normal clamp(34px,3.3vw,52px)/1.05 Georgia,"Times New Roman",serif;letter-spacing:-.04em;color:#482137}
+#year{font-size:.7em;letter-spacing:-.035em;color:#83485f}
+.monthnav{gap:6px;margin-top:17px;font-size:14px}
+.monthnav button{min-width:34px;height:34px;border:1px solid #74344f1c;background:#ffffffbd;border-radius:10px}
+.monthnav button:hover:not(:disabled){background:white;box-shadow:0 2px 6px #56233912}
+#now{padding:0 16px}
+.week,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.week{height:42px;align-items:center;font-weight:550;color:var(--muted);font-size:13px}
+.week span{padding-left:16px}
+.week span:nth-last-child(-n+2),.day:nth-child(7n+6),.day:nth-child(7n+7){color:#b23b65}
+#grid{--rows:5;grid-auto-rows:clamp(86px,calc((100dvh - clamp(134px,14vw,186px) - 237px) / var(--rows)),132px)}
+.day{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;overflow:hidden;padding:8px 7px 5px;text-align:left;border-top:1px solid var(--line);border-right:1px solid var(--line);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;transition:background-color .15s}
+.day:nth-child(7n){border-right:0}
+.day:nth-child(7n+6),.day:nth-child(7n){background:#fff9fb}
+.day.out{color:#afa6af;background:#fcfbfc}
+.day:focus-visible{outline-offset:-3px}
+.day:hover{background:#fdf2f6}.day:active:not(:disabled){transform:none}
+.day.current{background:#ffedf3;box-shadow:inset 0 0 0 1.7px #d65683}
+.numline{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.num{display:inline-grid;place-items:center;line-height:1;width:27px;height:27px;border-radius:50%;flex:none}
+.today .num{background:var(--rose);color:white;font-weight:700}
+.flagmark{display:inline-flex;align-items:center;font-size:11px;gap:2px;color:#a43d65;padding-right:3px}
+.flagmark.late{color:var(--late)}.flagmark svg{fill:currentColor}
+.notes{display:flex;flex-direction:column;gap:3px;min-height:0}
+.chip,.status,.flagmark{border-radius:5px}
+.chip{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:12px;font-weight:550;letter-spacing:-.01em;line-height:20px;padding:0 6px}
+.open{--color:#ba3969;--bg:#fce0eb;color:#94254f}
+.late,.overdue{--color:var(--late);--bg:#ffe0e2;color:var(--late)}
+.done{--color:var(--green);--bg:#e1f2ec;color:var(--green)}
+.chip,.status{background:var(--bg)}
+.chip.done{text-decoration:line-through}
+.extra{font-size:11px;color:var(--muted);padding-left:4px}
+.dots{display:none}
+.legend{border-top:1px solid var(--line);gap:22px;padding:15px 20px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend b,.dots b{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--color)}
+.legend i{color:var(--rose)}
+#capture{padding:18px 17px 14px;transition:box-shadow .2s,border-color .2s}
+#capture:focus-within{border-color:#e4aac0;box-shadow:0 0 0 3px #f9e6ed}
+.entry{gap:11px;padding:0 3px 15px;color:var(--rose)}
+.entry input,.search input{background:transparent;outline:none;border:none;flex:1;padding:0;color:var(--ink);width:0}
+.entry input{font-size:17px;height:30px;font-weight:500}
+kbd{font-weight:500;font-family:inherit;font-size:11px;line-height:19px;border:1px solid var(--line);border-radius:5px;color:#897881;width:21px;text-align:center}
+.entry:focus-within kbd{opacity:0}
+.tools{gap:4px;border-top:1px solid var(--line);padding-top:12px}
+.tools button:not(.primary),.presets button{font-size:13px;gap:5px;font-weight:500;color:#695862;border-radius:8px;padding:8px 6px;white-space:nowrap}
+.tools button span{overflow:hidden;text-overflow:ellipsis;max-width:84px}
+.tools button:not(.primary):hover,.tools button[aria-expanded=true],.tools button.filled,.presets button:hover{background:var(--tint);color:var(--rose)}
+.primary{background:var(--rose);color:white;padding:0 18px;min-height:40px;border-radius:11px;font-size:14px;box-shadow:0 2px 3px #a82e5914;white-space:nowrap}
+.primary:hover{background:#93284e;color:white;box-shadow:0 4px 12px #ab305931}
+.tools .primary{margin-left:auto;flex:none;padding:0 14px}
+.extras>div{padding:0 2px 14px;animation:appear .2s var(--ease)}
+.presets{gap:5px;margin-top:6px}
+#sync-bar{display:flex;align-items:center;justify-content:center;text-align:center;flex-wrap:wrap;font-size:12px;color:var(--muted);gap:5px;margin:10px 0 2px}
+#import-tasks,.quiet,#record-missed{color:var(--rose)}
+#deadlines,#agenda-body{padding:22px}
+#deadlines{border-bottom:1px solid var(--line)}
+#deadlines h2{font-size:17px;letter-spacing:-.025em}
+.deadline-bar{margin-top:14px;gap:7px;flex-wrap:wrap}
+.deadline-bar button{font-size:13px;border-radius:10px;background:#f7f4f6;color:#694c5a;padding:9px 12px;gap:8px;flex:auto}
+.deadline-bar b,.week-group summary span{font-weight:600;background:white;min-width:21px;border-radius:7px;line-height:21px;font-size:12px;text-align:center}
+#due-late{color:var(--late);background:#ffe5e8}
+#due-today:not([aria-pressed=true]){color:var(--rose);background:var(--tint)}
+.deadline-bar button:hover,.deadline-bar button[aria-pressed=true]{box-shadow:inset 0 0 0 1.3px currentColor}
+.deadline-bar button[aria-pressed=true]:after{content:"×";font-size:16px;line-height:1}
+.dayhead,.dialog-head,.listhead,.report-heading{justify-content:space-between;gap:10px}
+#day-caption,#week-note,#created-info{font-size:13px;color:var(--muted);margin-top:5px}
+#day-add{background:var(--tint);color:var(--rose);flex:none}
+#day-add:hover{background:#fbd7e5}
+#day-list,#deadline-items{margin-top:14px}
+.empty{text-align:center;padding:clamp(22px,5vh,72px) 0;color:var(--muted);font-size:14px}
+.empty svg{display:block;margin:0 auto 14px;width:124px;max-height:97px}
+.empty strong{display:block;font-size:16px;font-weight:600;letter-spacing:-.02em;color:#584651;margin-bottom:4px}
+.empty button{color:var(--rose);padding:8px}
+.row{display:flex;align-items:flex-start;gap:10px;padding:15px 4px;border-bottom:1px solid var(--line);position:relative}
+.row:last-child{border-bottom:none}
+.row.overdue{background:#fff3f4;padding:13px 10px;margin:5px 0;border-radius:12px;border:0}
+.row input{appearance:none;cursor:pointer;width:20px;height:20px;border:1.6px solid #bfafb9;border-radius:50%;margin:1px 0 0;flex:none;display:grid;place-items:center;background:white;transition:background-color .18s,border-color .18s}
+.row input:after{content:"";border:solid white;border-width:0 2px 2px 0;width:4px;height:9px;transform:translateY(-1px) rotate(45deg) scale(0);transition:transform .22s var(--ease)}
+.row input:hover{border-color:var(--rose);box-shadow:0 0 0 4px #fbedf2}
+.row input:checked{background:var(--green);border-color:var(--green)}
+.row input:checked:after{transform:translateY(-1px) rotate(45deg) scale(1)}
+.row.overdue input{border-color:#d64e62}
+.edit-btn{flex:1;text-align:left;align-items:flex-start;flex-direction:column;gap:5px;overflow-wrap:anywhere;display:block;line-height:1.38}
+.taskname{white-space:pre-wrap;display:block;font-size:15px}
+.edit-btn small{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;font-size:12px;font-weight:400;color:var(--muted);margin-top:5px}
+.edit-btn small span{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.edit-btn small svg{width:13px;height:13px}
+.status{padding:3px 6px;font-weight:550;font-size:12px}
+.tomorrow-label{background:#f2ecff;color:#604791}
+.complete .taskname{color:var(--muted);text-decoration:line-through}
+.pencil{color:#aa99a4;flex:none;padding:3px;opacity:0}
+.row:hover .pencil,.pencil:focus-visible{opacity:1}
+.subhead{margin:21px 0 4px;font-size:13px;letter-spacing:0;color:var(--muted)}
+.wide{padding:28px 32px;min-height:500px}
+.search{background:#f8f6f7;border-radius:11px;width:220px;gap:9px;padding:11px 13px;color:var(--muted);font-size:14px}
+.search:focus-within{outline:2px solid #cd668a}
+.listhead{margin-bottom:19px}
+#week-view .monthnav{margin-top:0}
+#week-range{font-size:13px;font-weight:550}
+.group-heading{margin:24px 0 6px}
+.week-group{border-bottom:1px solid var(--line)}
+.week-group summary{padding:10px 0;cursor:pointer;font-size:14px}
+.week-group summary span{background:var(--tint);color:var(--rose);float:right}
+#record-missed{margin-top:22px;font-size:14px}
+dialog{width:min(440px,94%);max-height:90dvh;border-radius:22px;padding:26px;border:1px solid var(--line);box-shadow:0 24px 90px #40162e26;color:var(--ink)}
+dialog[open]{animation:appear .24s var(--ease)}
+dialog::backdrop{background:#29142358;backdrop-filter:blur(4px)}
+body:has(dialog[open]){overflow:hidden}
+.field{display:block;font-size:13px;font-weight:550;margin:0;min-width:0}
+dialog .field{margin-top:16px}
+.field input,.field textarea,.field select{background:white;border:1px solid #decfd8;display:block;width:100%;max-width:100%;border-radius:10px;padding:10px 11px;font-size:16px;font-weight:400;margin-top:6px;min-height:43px}
+.field textarea{resize:vertical}
+.field input[type=date]{appearance:none}
+.flag{display:block;font-size:14px;margin-top:10px}
+.actions{justify-content:space-between;gap:9px;margin-top:24px;font-size:14px}
+#auth-status,#account-info p,#day-error,#edit-error{font-size:14px;margin:14px 0;color:var(--muted);overflow-wrap:anywhere}
+#day-error,#edit-error{color:var(--late)}
+#feedback:not(:empty){position:fixed;bottom:max(24px,env(safe-area-inset-bottom));padding:12px 18px;background:var(--ink);color:white;border-radius:12px;left:50%;transform:translateX(-50%);font-size:14px;width:max-content;max-width:90vw;pointer-events:none;box-shadow:0 4px 18px #30172620}
+@keyframes appear{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes drift{from{transform:translateX(-12px)}to{transform:translateX(20px)}}
+.mist{animation:drift 24s ease-in-out alternate infinite}
+@media(hover:none){.pencil{opacity:1}kbd{display:none}}
+@media(max-width:1100px){
+.bar,.workspace{width:95%}.workspace{grid-template-columns:minmax(0,1fr) 328px;gap:14px}
+#capture,#agenda-body,#deadlines{padding:16px}
+.user{min-width:100px}
+.tools .primary{padding:0 12px}
+.landscape{width:100%;height:auto;min-height:100%;object-fit:cover}
+.scene{height:125px}.scene:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#fce2eb 2%,#fce2ebaf 28%,transparent 55%)}
+.week span{padding-left:12px}.day{padding:6px 4px}.legend{gap:15px;padding:13px}
+}
+@media(max-width:900px){
+.bar,.workspace{width:min(94%,760px)}
+.bar{flex-wrap:wrap;gap:0;padding-top:11px;min-height:0}
+nav{order:3;width:100%;justify-content:space-between;height:48px;gap:5px}
+nav button{font-size:14px}
+.logo{font-size:22px}.logo svg{width:33px;height:33px}
+.workspace{display:flex;flex-direction:column;padding:16px 0 28px;gap:14px}
+.workspace>section{width:100%}
+#capture-area{order:-2}
+#capture{padding:10px 14px}
+.entry{padding:0 2px 8px}.tools{padding-top:7px}
+#sync-bar{margin-top:7px;font-size:11px}
+.scene{height:130px}
+#grid{grid-auto-rows:82px}
+#agenda{min-height:0;scroll-margin-top:10px}
+#deadlines,#agenda-body{padding:19px}
+#deadlines{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.deadline-bar{margin:0;flex:auto}
+.empty{padding:20px 0}
+.wide{padding:22px}
+}
+@media(max-width:620px){
+.bar,.workspace{width:calc(100% - 24px)}
+.workspace{gap:10px;padding-top:12px}
+nav{height:44px;gap:3px}nav button{font-size:13px;gap:4px}
+nav i[data-icon]{display:none}
+#account-button{padding:0 11px;font-size:13px;height:34px}
+#inbox-count{font-size:11px;min-width:17px;padding:1px 3px}
+#calendar-view,#capture,.paper{border-radius:16px}
+#capture{padding:10px 12px}
+.tools{gap:2px}.tools .primary{min-height:36px;font-size:13px}
+.entry input{font-size:16px}
+#capture-area{display:flex;flex-direction:column}
+.scene{height:106px}.heading h1{font-size:29px}.heading{margin-left:16px}
+.landscape{width:128%;left:auto;right:-3%;height:100%;min-height:0}
+.scene:after{background:linear-gradient(90deg,#fce2eb 0%,#fce2ebe6 22%,#fce2eb00 62%)}
+.monthnav{gap:5px;margin-top:10px}.monthnav button{min-width:32px;height:32px;font-size:13px}
+#now{padding:0 12px}.week{height:31px;font-size:12px}.week span{text-align:center;padding:0}
+#grid{grid-auto-rows:clamp(44px,12vw,64px)}
+.day{align-items:center;gap:2px;padding:4px 0 0;font-size:14px}
+.day .num{height:25px;width:25px}
+.flagmark{position:absolute;top:4px;right:1px;font-size:0;padding:0;gap:0}
+.flagmark svg{height:10px;width:10px}
+.notes{display:none}.dots{display:flex;gap:3px;align-items:center;justify-content:center;font-size:10px}
+.dots b{width:6px;height:6px}.legend{font-size:11px;justify-content:space-between;gap:4px;padding:10px 12px}
+.legend b{height:6px;width:6px}.legend span{gap:4px}
+#agenda-body,#deadlines{padding:16px}#deadlines{gap:10px}
+.deadline-bar{gap:5px;width:100%}.deadline-bar button{font-size:12px;padding:7px 5px;gap:5px}
+#deadlines h2{font-size:16px}
+#day-list,#deadline-items{margin-top:8px}
+.listhead,.report-heading{align-items:flex-start;flex-direction:column;gap:14px}
+.wide{padding:18px 16px;min-height:310px}.search{width:100%;font-size:16px}
+h1{font-size:26px}dialog{padding:20px}
+#week-range{font-size:12px}.actions{font-size:13px}
+}
+@media(max-width:370px){.tools .primary i,.tools button:not(.primary) i{display:none}.legend{font-size:10px;padding-inline:7px}nav button{font-size:12px}.heading h1{font-size:26px}.day .num{font-size:13px}.primary{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.extra b{display:inline-block;margin-left:4px;width:6px;height:6px;background:var(--color);border-radius:50%}
+#month{display:inline-block}
+
+@media(min-width:621px) and (max-width:900px){#grid{grid-auto-rows:86px}}
+#agenda.summary-only{min-height:0;align-self:start}
+.summary-only #deadlines{border:none}
+.landscape{transition:filter .55s}
+[data-season=spring] .landscape{filter:hue-rotate(-12deg) saturate(.89) brightness(1.02)}
+[data-season=summer] .landscape{filter:hue-rotate(18deg) saturate(1.06)}
+[data-season=fall] .landscape{filter:hue-rotate(30deg) saturate(.93)}
+.legend b.late,.dots b.late{border-radius:1px;transform:rotate(45deg)}
+.legend b.open,.dots b.open{background:none;box-shadow:inset 0 0 0 1.6px var(--color)}
+.deadline-bar button:disabled{opacity:.82}
+@media(min-width:901px){
+ .workspace:has(#calendar-view:not([hidden])){grid-template-rows:auto minmax(0,1fr)}
+ #agenda:not(.summary-only){max-height:max(490px,calc(100dvh - 323px));overflow:auto;scrollbar-width:thin}
+ #agenda:not(.summary-only) #deadlines{position:sticky;top:0;background:#fff;z-index:2}
+ .deadline-bar{gap:5px}
+ .deadline-bar button{padding:9px 7px;gap:5px}
+ .deadline-bar button[aria-pressed=true]:after{display:none}
+ .deadline-bar button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}
+ .deadline-bar:has(#due-late:not([hidden])) button{font-size:12px}
+ .deadline-bar:has(#due-late:not([hidden])) b{min-width:17px}
+ .day{padding-top:6px}
+}
+@media(max-width:900px){#agenda.summary-only,kbd{display:none}}
+@media(max-width:620px){.flock{display:none}.flagmark{right:2px}.heading h1{font-size:clamp(25px,7vw,30px)}}
+@media(max-width:365px){.deadline-bar button{padding-inline:3px;font-size:11px}.deadline-bar b{min-width:16px}.deadline-bar button[aria-pressed=true]:after{display:none}}
+@media(max-width:1000px){.tools .primary i{display:none}}
+@media(min-width:901px) and (max-height:810px){
+ .bar{min-height:65px}.workspace{padding-top:20px}
+ .scene{height:140px}.week{height:36px}.legend{padding-block:12px}
+ #grid{grid-auto-rows:clamp(77px,calc((100dvh - 325px) / var(--rows)),106px)}
+ .day{gap:2px;padding-top:4px}.notes{gap:1px}
+ #agenda:not(.summary-only){max-height:max(440px,calc(100dvh - 298px))}
+}
+@media(min-width:901px) and (max-height:725px){.scene{height:125px}.heading h1{font-size:38px}}
+@media(min-width:1500px){.bar,.workspace{width:min(1380px,91%)}}
+
+
+@media(min-width:901px){
+  #agenda-body{padding-block:18px 12px}
+  #agenda .row{padding-block:11px}
+  #agenda .subhead{margin-top:14px}
+  #agenda #day-list,#agenda #deadline-items{margin-top:10px}
+  #agenda:not(.summary-only){max-height:max(462px,calc(100dvh - 316px))}
+}
+@media(min-width:901px) and (max-height:810px){#agenda:not(.summary-only){max-height:max(440px,calc(100dvh - 298px))}}
+@media(prefers-reduced-motion:reduce){.landscape{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+<button class="logo" id="home" aria-label="Pinknotes, вернуться к сегодняшнему дню"><svg width="38" height="38" viewBox="0 0 42 42" aria-hidden="true">
+<rect x="4" y="6" width="30" height="31" rx="7" fill="#f5a3bf" transform="rotate(-12 19 21)"/>
+<g transform="rotate(7 23 21)"><path d="M8 10Q8 4 14 4H32Q38 4 38 10V26L28 36H14Q8 36 8 30Z" fill="#ffdae6" stroke="#a72f5b" stroke-width="1.6"/><path d="M28 36V31Q28 26 33 26H38" fill="#f78cb1" stroke="#a72f5b" stroke-width="1.6"/><path d="M15 19q3 1 5 5 4-9 11-13" stroke="#9e254f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>Pinknotes</button>
+<nav aria-label="Вид планера">
+<button data-view="calendar" aria-pressed="true"><i data-icon="calendar"></i>Календарь</button>
+<button data-view="list" aria-pressed="false"><i data-icon="list"></i>Список</button>
+<button data-view="inbox" aria-pressed="false"><i data-icon="tray"></i>Без срока <span id="inbox-count">0</span></button>
+<button data-view="week" aria-pressed="false"><i data-icon="chart"></i>Итоги</button>
+</nav>
+<div class="user"><button id="refresh-tasks" title="Обновить дела" aria-label="Обновить дела" hidden><i data-icon="refresh"></i></button><button id="account-button"><i data-icon="user"></i><span id="account-name">Войти</span></button></div>
+</div></header>
 <main class="workspace">
-<header class="appbar"><div class="identity"><span class="mark" aria-hidden="true"></span><h1>Планер</h1></div>
-<nav aria-label="Вид планера"><button data-view="calendar" aria-pressed="true">Календарь</button><button data-view="list" aria-pressed="false">Список</button><button data-view="inbox" aria-pressed="false">Без срока <span id="inbox-count">0</span></button><button data-view="week" aria-pressed="false">Итоги</button></nav><button id="account-button" class="account-button">Войти</button></header>
-<form id="capture" class="capture"><div class="entry"><span class="plus" aria-hidden="true">+</span><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" required>
-<button type="button" id="details-toggle" class="quiet" aria-expanded="false" aria-controls="detail-fields">Детали</button><button class="primary">Записать</button></div>
-<div id="detail-fields" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда"></label><label class="field">Срок<input type="date" name="due"></label></div></form>
-<div id="sync-bar"><span role="status" id="sync-label">Проверяем вход…</span> <button class="quiet" id="refresh-tasks" hidden>Обновить</button> <button class="quiet" id="import-tasks" hidden></button></div>
-<div class="canvas"><section id="calendar-view"><div class="heading"><h2><span id="month"></span><span id="year"></span></h2>
-<div class="monthnav"><button class="arrow" id="prev" aria-label="Предыдущий месяц">‹</button><button id="now">Сегодня</button><button class="arrow" id="next" aria-label="Следующий месяц">›</button></div></div>
-<section id="deadlines" aria-label="Ближайшие сроки" hidden>
-<div class="deadline-bar"><strong>Ближайшие сроки</strong>
-<button id="due-today" type="button" aria-expanded="false" aria-controls="deadline-items">Сегодня</button>
-<button id="due-tomorrow" type="button" aria-expanded="false" aria-controls="deadline-items">Завтра</button></div>
-<div id="deadline-items" class="items" hidden></div></section>
-<div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div><div class="grid" id="grid"></div>
-<div class="legend"><span><i class="open">○</i> Открыто</span><span><i class="late">!</i> Просрочено</span><span><i class="done">✓</i> Готово</span></div></section>
-<section id="list-view" class="listview" hidden><div class="listhead"><h2 id="list-title">Все дела</h2></div><div id="items" class="items"></div></section>
-<section id="week-view" hidden><div class="report-heading"><h2>Итоги недели</h2><div class="monthnav">
-<button type="button" id="week-prev" aria-label="Предыдущая неделя">‹</button><span id="week-range"></span><button type="button" id="week-next" aria-label="Следующая неделя">›</button></div></div>
-<p class="report-note" id="week-note"></p><div id="week-groups"></div>
-<p class="report-note">Нашла в переписке обещание, которое забыла записать?</p><button class="small-btn" id="record-missed">Добавить пропущенное дело</button></section></div></main>
-<dialog id="agenda" aria-labelledby="day-heading"><div class="dialog-head"><h2 id="day-heading"></h2><button class="close" id="close-agenda" aria-label="Закрыть день">×</button></div><div class="items" id="day-list"></div><p id="day-error" role="status"></p><button class="primary day-add" id="day-add">＋ Записать со сроком на этот день</button></dialog>
-<dialog id="editor" aria-labelledby="form-title"><form id="edit"><p id="edit-error" role="status"></p><h2 id="form-title">Изменить дело</h2>
-<label class="field">Что сделать?<input name="title" required></label><label class="field">С кем был созвон?<input name="person"></label><label class="field">Срок<input type="date" name="due"></label>
+<section id="capture-area">
+<form id="capture">
+<div class="entry"><i data-icon="pen"></i><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" aria-keyshortcuts="N" required><kbd title="Быстрая запись">N</kbd></div>
+<div class="extras">
+<div id="person-field" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда" autocomplete="off" list="contacts"></label></div>
+<div id="date-field" hidden><label class="field">Срок<input type="date" name="due" max="9999-12-31"></label><div class="presets"><button type="button" data-due="now">Сегодня</button><button type="button" data-due="next">Завтра</button><button type="button" data-due="clear">Без срока</button></div></div>
+</div>
+<div class="tools"><button type="button" id="date-toggle" aria-expanded="false" aria-controls="date-field"><i data-icon="calendar"></i><span>Срок</span></button><button type="button" id="person-toggle" aria-expanded="false" aria-controls="person-field"><i data-icon="userPlus"></i><span>С кем</span></button><button class="primary" aria-label="Записать">Записать<i data-icon="enter"></i></button></div>
+</form>
+<div id="sync-bar"><i data-icon="cloud"></i><span role="status" id="sync-label">Проверяем вход…</span><button id="import-tasks" hidden></button></div>
+</section>
+<section id="calendar-view" class="paper">
+<div class="scene">
+<svg class="landscape" aria-hidden="true" viewBox="0 0 960 190" preserveAspectRatio="xMaxYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f4b9ce"/><stop offset=".68" stop-color="#ffe6db"/><stop offset="1" stop-color="#f7c1ce"/></linearGradient>
+<linearGradient id="veil"><stop stop-color="#fce2eb"/><stop offset=".24" stop-color="#fce2eb" stop-opacity=".94"/><stop offset=".57" stop-color="#ffdee8" stop-opacity="0"/></linearGradient>
+<linearGradient id="lake" x2="0" y2="1"><stop stop-color="#fff0db"/><stop offset="1" stop-color="#e99fb5"/></linearGradient>
+<linearGradient id="hills" x2="0" y2="1"><stop stop-color="#984569"/><stop offset="1" stop-color="#cf7293"/></linearGradient>
+<path id="pine" d="M0 0l-1 9 -4 8 3 -1 -5 11 4 -2 -7 11 6 -2 -5 8 -5 4 9 -2 -5 7 -7 6 10 -3 -5 7 -8 6 9 -2 5 -3 -8 10 -9 5 12 -1 9 -4 1 14h3l-1 -14 10 5 12 1 -9 -7 -6 -8 9 4 5 0 -10 -9 -3 -5 10 4 -8 -8 -4 -6 8 3 -7 -10 -3 -4 7 4 -6 -9 -3 -5 4 2 -5 -11 3 2 -4 -10Z"/>
+<path id="bird" d="M0 0q6 -2 11 4 3-7 11-8" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#73304e" stroke-width="1.8"/>
+<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h960v190H0z"/>
+<circle class="sun" cx="693" cy="75" r="47" fill="#fff6d9"/>
+<g fill="#fff1ea" opacity=".7" class="mist"><path d="M335 47q47-4 81-5t57-8q21-4 40 1 66 2 96 6-59 0-94 4l-65 2zM710 25l61-3q42-14 76-5l69 4-104 6zM542 78l65-6q14-1 25-4l69 5-63 4z"/></g>
+<path fill="#e69bb2" d="M176 97L318 81 389 90 455 68 490 64 523 52 542 61 552 60 598 82 614 81 667 101 716 79 744 71 800 43 813 49 824 48 872 69 960 60V145H176Z"/>
+<path fill="#ffded9" d="M411 86l44-18 34-4 34-12 29 8 24 12-34-8-12-6 3 8-12-6-18 10 3-6-54 14 10-6zm312-9 77-34 28 7 13 8-28-6-11-3-22 17 3-9-26 14 3-5z"/>
+<path fill="#d87c9d" d="M262 114L392 71 460 100 497 88 525 92 539 84 573 94 613 99 677 121 739 99 764 84 785 87 839 58 901 76 960 85V151H262Z"/>
+<path fill="url(#hills)" d="M279 73Q330 76 388 94L430 98 473 112 538 114 610 132 642 136H342ZM744 133L793 111 835 104 899 75 960 52V147Z"/>
+<path fill="url(#lake)" d="M340 130h620v60H340z"/>
+<g id="reflection"></g><g id="distance"></g>
+<path fill="#9c4465" d="M80 119Q275 97 426 120L575 140 602 145 537 149 437 148 307 163 0 167ZM960 98L899 109 830 139 796 146 753 150 786 155 960 160Z"/>
+<path fill="#ffe4da" d="M512 149l122-5-70 6zm199 6 88-2 45 5zM452 171l183-8-50 5z"/>
+<g id="shore"></g>
+<path fill="#722f50" d="M0 140Q271 132 414 159L512 162 553 173 618 179 659 190H0ZM960 121L902 129 869 142 852 151 818 159 810 165 780 172 728 181 709 190H960Z"/>
+<g id="forest"></g>
+<path fill="#49233f" d="M960 146L905 160 870 174 800 190H960Z"/>
+<g fill="#49233f"><use href="#pine" transform="translate(899 62) scale(1.34)"/><use href="#pine" transform="translate(941 6) scale(2.12)"/><use href="#pine" transform="translate(866 104) scale(.92)"/><use href="#pine" transform="translate(825 140) scale(.64)"/></g>
+<g class="flock"><use href="#bird" transform="translate(588 42) rotate(-10) scale(.8)"/><use href="#bird" transform="translate(617 57) rotate(8) scale(.54)"/><use href="#bird" transform="translate(551 49) rotate(8) scale(.48)"/></g>
+<path fill="url(#veil)" d="M0 0h960v190H0z"/><rect width="100%" height="100%" filter="url(#paper)" opacity=".095" style="mix-blend-mode:multiply"/>
+</svg>
+
+<div class="heading"><h1><span id="month"></span> <span id="year"></span></h1>
+<div class="monthnav"><button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button><button id="now">Сегодня</button><button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button></div></div>
+</div>
+<div class="week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+<div id="grid"></div>
+<div class="legend"><span><b class="open"></b>Открыто</span><span><b class="late"></b>Просрочено</span><span><b class="done"></b>Готово</span><span><i data-icon="flag"></i>Срок</span></div>
+</section>
+<section class="paper" id="agenda" aria-label="Сроки и дела дня">
+<div id="deadlines"><h2>Ближайшие сроки</h2>
+<div class="deadline-bar"><button id="due-late" aria-pressed="false" hidden>Просрочено</button><button id="due-today" aria-pressed="false">Сегодня</button><button id="due-tomorrow" aria-pressed="false">Завтра</button></div></div>
+<div id="agenda-body">
+<div class="dayhead"><div><h2 id="day-heading"></h2><div id="day-caption"></div></div><button id="day-add" title="Записать дело со сроком на выбранный день" aria-label="Записать со сроком на этот день"><i data-icon="plus"></i></button></div>
+<div id="day-list"></div><div id="deadline-items" hidden></div><p id="day-error" role="status"></p>
+</div>
+</section>
+<section id="list-view" class="paper wide" hidden><div class="listhead"><h1 id="list-title">Все дела</h1><label class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Дело или имя" aria-label="Поиск по делу или собеседнику"></label></div><div id="items"></div></section>
+<section id="week-view" class="paper wide" hidden><div class="report-heading"><h1>Итоги недели</h1><div class="monthnav">
+<button id="week-prev" aria-label="Предыдущая неделя"><i data-icon="left"></i></button><span id="week-range"></span><button id="week-next" aria-label="Следующая неделя"><i data-icon="right"></i></button></div></div>
+<p id="week-note"></p><div id="week-groups"></div>
+<button id="record-missed"><i data-icon="plus"></i>Добавить пропущенное дело</button></section>
+</main>
+<datalist id="contacts"></datalist>
+<dialog id="editor" aria-labelledby="form-title"><form id="edit">
+<div class="dialog-head"><h2 id="form-title">Изменить дело</h2><button class="close" type="button" id="cancel" aria-label="Закрыть"><i data-icon="x"></i></button></div>
+<p id="created-info"></p><p id="edit-error" role="status"></p>
+<label class="field">Что сделать?<textarea name="title" required rows="2"></textarea></label>
+<label class="field">С кем был созвон?<input name="person" list="contacts" placeholder="Имя или команда" autocomplete="off"></label>
+<label class="field">Срок<input type="date" name="due" max="9999-12-31"></label>
 <div class="review-fields"><label class="field">Как вспомнила?<select name="recall_source" id="recall-source"><option value="">Пока без отметки</option><option value="planner">Увидела в планере</option><option value="self">Вспомнила сама</option><option value="colleague">Напомнил коллега</option><option value="review">Нашла при сверке</option></select></label>
 <div id="recall-details" hidden><label class="field">Когда вспомнила?<input type="date" name="recalled_on"></label>
 <label class="flag"><input type="checkbox" name="missed_capture">Забыла записать после созвона</label>
 <label class="flag"><input type="checkbox" name="recalled_late">Вспомнила слишком поздно</label></div></div>
-<div class="actions"><button class="quiet" type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
+
+<div class="actions"><button type="button" class="quiet" id="discard">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
 <dialog id="account-dialog" aria-labelledby="account-heading">
-<div class="dialog-head"><h2 id="account-heading">Вход в планер</h2><button id="account-close" class="close" aria-label="Закрыть окно входа">×</button></div>
+<div class="dialog-head"><h2 id="account-heading">Вход в планер</h2><button id="account-close" class="close" aria-label="Закрыть окно входа"><i data-icon="x"></i></button></div>
 <form id="account-form">
 <label class="field">Почта<input type="email" name="email" required autocomplete="email"></label>
 <label class="field">Пароль<input type="password" name="password" required autocomplete="current-password"></label>
@@ -123,6 +384,7 @@ dialog::backdrop{background:#38293655}dialog h2{font-size:1.45rem}.dialog-head{m
 <div id="account-info" hidden><p id="account-email"></p><p>Дела сохраняются в твоём аккаунте. На другом устройстве войди с той же почтой и обнови страницу.</p><button id="sign-out" class="quiet">Выйти на этом устройстве</button></div>
 <p id="auth-status" role="status" aria-live="polite"></p>
 </dialog>
+
 <p id="feedback" role="status"></p>
 <script>
 const $ = id => document.getElementById(id);
@@ -145,6 +407,7 @@ let view='calendar';
 let feedbackTimeout;
 function announce(message) {
   $('feedback').textContent=message;
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('feedback').animate?.([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:200});
   clearTimeout(feedbackTimeout);
   feedbackTimeout=setTimeout(()=>{$('feedback').textContent='';},4200);
 }
@@ -256,7 +519,7 @@ async function saveTask(task, changes, form) {
       const message='Не удалось подтвердить сохранение. Проверь сеть и повтори.';
       setSyncStatus(message);
       if ($('editor').open) $('edit-error').textContent=message;
-      if ($('agenda').open) $('day-error').textContent=message;
+      if (!$('editor').open) announce(message);
     }
     return false;
   } finally { if (version===epoch) lockTasks(false); }
@@ -278,7 +541,7 @@ $('import-tasks').onclick=async()=>{
   } catch { if (version===epoch) {lockTasks(false);setSyncStatus('Перенос не подтверждён. Прежние дела доступны для повторной попытки.');} }
 };
 document.addEventListener('visibilitychange',()=>{
-  if (!document.hidden && !$('editor').open) {draw();refreshTasks();}
+  if (!document.hidden && !$('editor').open) {if(!activeOwner && !taskBusy)loadLocalTasks();draw();refreshTasks();}
 });
 const sources = Object.fromEntries(Array.from($('recall-source').options, option=>[option.value,option.textContent]));
 let weekOffset=0;
@@ -294,6 +557,7 @@ $('recall-source').onchange=updateRecallFields;
 function showEditor(task) {
   if (taskBusy) return;
   editing = task;
+  $('created-info').textContent=task?'Записано '+longDate(task.created):'Запись появится в календаре за сегодня.';
   $('edit-error').textContent=''; delete $('edit').dataset.draftId;
   $('form-title').textContent = task ? 'Изменить запись' : 'Записать дело';
   $('edit').reset();
@@ -303,6 +567,7 @@ function showEditor(task) {
   }
   updateRecallFields();
   $('editor').showModal();
+  $('edit').elements.title.focus();
 }
 function isOverdue(task, currentDate) {
   return !task.done && Boolean(task.due) && task.due < currentDate;
@@ -312,64 +577,236 @@ function orderTasks(a, b, currentDate) {
     || Number(a.done)-Number(b.done)
     || (a.due || '9999').localeCompare(b.due || '9999');
 }
-let deadlineFilter = null;
-function tomorrowOf(currentDate) {
-  const next = parseDay(currentDate);
-  next.setDate(next.getDate()+1);
-  return dateKey(next);
+const paths = {
+ calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm2-3v6m10-6v6M3 10h18M8 15h1m5 0h1',
+ list:'M10 6h11m-11 6h11m-11 6h11M3 5l1.5 1.5L7 4m-4 8 1.5 1.5L7 11m-4 7 1.5 1.5L7 17',
+ tray:'M3 13l3-9h12l3 9v6q0 1-2 1H5q-2 0-2-1ZM3 13h5l2 3h4l2-3h5',
+ chart:'M4 20V10m6 10V4m6 16v-7m5 7H2',
+ user:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm-12 13v-2q0-5 8-5t8 5v2',
+ userPlus:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 21v-2q0-5 7-5 5 0 6 3m4-10v7m-3.5-3.5h7',
+ refresh:'M20 10a8 8 0 1 0 0 5M20 4v6h-6', pen:'M4 16L16 4q2-2 4 0t0 4L8 20l-5 1ZM14 6l4 4M4 16l4 4',
+ enter:'M20 5v8q0 2-2 2H4m5-5-5 5 5 5',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',
+ flag:'M5 21V4q3-2 7 0t8 0v10q-4 2-8 0t-7 0',plus:'M4 12h16M12 4v16',x:'M6 6l12 12M18 6 6 18',
+ cloud:'M7 18a5 5 0 0 1-1-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8Z',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6'
+};
+function icon(node,key){
+  node.dataset.icon=key;
+  node.setAttribute('aria-hidden','true');
+  node.innerHTML='<svg viewBox="0 0 24 24"><path d="'+paths[key]+'"/></svg>';
+  return node;
 }
-function renderDeadlines(currentDate) {
-  const tomorrow = tomorrowOf(currentDate);
-  const groups = {
-    today: tasks.filter(task=>!task.done && task.due===currentDate),
-    tomorrow: tasks.filter(task=>!task.done && task.due===tomorrow)
-  };
-  const bar = $('deadlines');
-  bar.hidden = groups.today.length+groups.tomorrow.length===0;
-  if (deadlineFilter && !groups[deadlineFilter].length) deadlineFilter=null;
-  for (const [period,items] of Object.entries(groups)) {
-    const button=$('due-'+period);
-    button.textContent=(period==='today'?'Сегодня':'Завтра')+' · '+items.length;
-    button.disabled=!items.length;
-    button.setAttribute('aria-expanded',String(period===deadlineFilter));
-  }
-  const panel=$('deadline-items');
-  panel.hidden=!deadlineFilter;
-  if (deadlineFilter) list(panel,groups[deadlineFilter],'');
-  else panel.replaceChildren();
+document.querySelectorAll('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
+const el=(tag,cls='',txt='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=txt;return node;};
+const glyph=key=>icon(el('i'),key);
+const compact=iso=>parseDay(iso).toLocaleDateString('ru',{day:'numeric',month:'short',year:iso.slice(0,4)===today().slice(0,4)?undefined:'2-digit'}).replace(/\.$/,'');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function animate(node,frames,duration=245){
+  if(!reduced.matches && node?.animate) node.animate(frames,{duration,easing:'cubic-bezier(.22,.75,.28,1)'});
 }
-for (const period of ['today','tomorrow']) {
-  $('due-'+period).onclick=()=>{
-    deadlineFilter=deadlineFilter===period?null:period;
-    renderDeadlines(today());
-  };
-}
-function list(container, items, empty) {
-  container.replaceChildren();
-  if (!items.length) {
-    const note=document.createElement('p');
-    note.className='empty';note.textContent=empty;container.append(note);return;
-  }
-  const currentDate=today();
-  const tomorrow=tomorrowOf(currentDate);
-  for (const task of [...items].sort((a,b)=>orderTasks(a,b,currentDate))) {
-    const row=document.createElement('div'), label=document.createElement('label'), box=document.createElement('input');
-    const copy=document.createElement('span'), meta=document.createElement('small'), edit=document.createElement('button');
-    const late=isOverdue(task,currentDate);
-    row.className=late?'row overdue':'row'; box.type='checkbox'; box.checked=task.done;
-    box.onchange=async()=>{const done=box.checked;box.checked=task.done;await saveTask(task,{done});};
-    const name=document.createElement('span');
-    name.className='taskname'; name.textContent=task.title; copy.append(name);
-    if (!task.done && (task.due===currentDate || task.due===tomorrow)) {
-      const isToday=task.due===currentDate;
-      const badge=document.createElement('span');
-      badge.className='due-label '+(isToday?'today-label':'tomorrow-label');
-      badge.textContent=isToday?'Срок сегодня':'Срок завтра';
-      copy.append(badge);
+function reveal(node,dx=0){animate(node,[{opacity:.35,transform:'translate('+dx+'px,'+(dx?0:6)+'px)'},{opacity:1,transform:'none'}]);}
+function illustrate() {
+  let seed=64;
+  function rnd(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;}
+  function grove(id,color,x1,x2,base,slope,min,extra){
+    for(let x=x1;x<x2;x+=2+rnd()*6){
+      const h=min+rnd()*extra,y=base+slope*(x-x1);
+      const pine=document.createElementNS('http://www.w3.org/2000/svg','use');
+      pine.setAttribute('href','#pine');pine.setAttribute('fill',color);
+      pine.setAttribute('transform','translate('+x.toFixed(1)+' '+(y-h).toFixed(1)+') scale('+(h/77).toFixed(3)+')');
+      $(id).append(pine);
     }
-    meta.textContent=[late?'! Просрочено':'', task.person, task.due?'До '+longDate(task.due):'Без срока', 'Записано '+longDate(task.created),task.recall_source && sources[task.recall_source]].filter(Boolean).join(' · ');
-    edit.className='edit-btn';edit.textContent='Изменить';edit.setAttribute('aria-label','Изменить: '+task.title);edit.onclick=()=>showEditor(task);
-    copy.append(meta);label.append(box,copy);row.append(label,edit);container.append(row);
+  }
+  grove('distance','#ad5576',380,594,101,.17,5,14);
+  grove('distance','#a75474',775,960,134,-.34,7,16);
+  grove('shore','#9c4465',798,960,151,-.26,6,25);
+  grove('forest','#722f50',312,547,141,.13,8,31);
+  grove('forest','#722f50',779,957,180,-.33,9,34);
+  for(let j=0;j<78;j++){
+    const ripple=document.createElementNS('http://www.w3.org/2000/svg','path');
+    const x=565+rnd()*255;
+    ripple.setAttribute('d','M'+x.toFixed(1)+' '+(131+rnd()*58).toFixed(1)+'h'+(3+rnd()*36).toFixed(1));
+    ripple.setAttribute('stroke',x>650&&x<714?'#fff8de':'#cb7091');
+    ripple.setAttribute('opacity',String(.18+rnd()*.55));$('reflection').append(ripple);
+  }
+}
+illustrate();
+const birdArt='<svg viewBox="0 0 150 106" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="76" cy="52" r="46" fill="#fff1f4"/><g stroke="#84415e" stroke-width="1.8"><path d="M21 89q48-9 104 2m-23-4q8-8 14-19m-6 11q-8-5-6-13 9 1 6 13zm2-3q6-10 15-8-1 8-15 8z" fill="#e492ac"/><path d="M55 51Q61 22 81 25q20 2 17 26l9 4-10 3Q87 83 58 75L32 81 43 68 33 68Q49 63 55 51Z" fill="#fff"/><path d="M51 63q13 2 27-10-1 16-21 18m8 6-3 9m16-10-3 10"/><path d="M85 44l.1 0" stroke-width="4"/><path d="M80 51h5" stroke="#f293ad" stroke-width="5"/><path d="M32 32v12m-6-6h12m72-16v9m-5-5h10" stroke="#df7b9b"/></g></svg>';
+function emptyState(container,title,action){
+  const block=el('div','empty');block.innerHTML=birdArt;block.append(el('strong','',title));
+  if(action){const add=el('button','',action);add.onclick=focusCapture;block.append(add);}
+  container.append(block);
+}
+let deadlineFilter=null;
+function tomorrowOf(iso){const d=parseDay(iso);d.setDate(d.getDate()+1);return dateKey(d);}
+const periods={late:'Просрочено',today:'Сегодня',tomorrow:'Завтра'};
+function renderDeadlines(now){
+  const next=tomorrowOf(now),groups={late:[],today:[],tomorrow:[]};
+  for(const t of tasks){
+    if(t.done || !t.due)continue;
+    if(t.due<now) groups.late.push(t);
+    if(t.due===now) groups.today.push(t);
+    if(t.due===next) groups.tomorrow.push(t);
+  }
+  if(deadlineFilter && !groups[deadlineFilter].length) deadlineFilter=null;
+  for(const [id,items] of Object.entries(groups)){
+    const b=$('due-'+id);
+    b.replaceChildren(periods[id]+' ',el('b','',items.length));
+    b.hidden=id==='late'&&!items.length;b.disabled=!items.length;
+    b.setAttribute('aria-pressed',String(id===deadlineFilter));
+  }
+  const filtered=!!deadlineFilter;
+  $('day-list').hidden=filtered;$('day-add').hidden=filtered;
+  $('deadline-items').hidden=!filtered;$('deadline-items').replaceChildren();
+  if(filtered){
+    $('day-heading').textContent={late:'Просроченные дела',today:'Срок сегодня',tomorrow:'Срок завтра'}[deadlineFilter];
+    $('day-caption').textContent='За все месяцы';
+    list($('deadline-items'),groups[deadlineFilter]);
+  }
+}
+for(const period of Object.keys(periods)){
+  $('due-'+period).onclick=()=>{
+    if(view!=='calendar')view='calendar';
+    $('agenda').scrollTop=0;deadlineFilter=deadlineFilter===period?null:period;draw();reveal($('agenda-body'));
+  };
+}
+function list(container,items,empty){
+  container.replaceChildren();
+  if(!items.length){if(empty)emptyState(container,empty);return;}
+  const now=today(),next=tomorrowOf(now);
+  for(const task of [...items].sort((a,b)=>orderTasks(a,b,now))){
+    const late=isOverdue(task,now);
+    const row=el('div','row'+(late?' overdue':task.done?' complete':''));
+    const box=el('input');box.type='checkbox';box.checked=task.done;
+    box.setAttribute('aria-label',(task.done?'Вернуть в работу: ':'Выполнить: ')+task.title);
+    box.onchange=async()=>{
+      const done=box.checked;
+      if(taskBusy){box.checked=task.done;return;}
+      if(!reduced.matches){
+        box.disabled=true;
+        const anim=box.animate([{scale:1},{scale:1.2},{scale:1}],{duration:155});
+        await anim.finished.catch(()=>{});box.disabled=false;
+      }
+      if(!tasks.includes(task)||!await saveTask(task,{done})){box.checked=task.done;return;}
+      if(done){announce('Дело выполнено');animate($('grid').querySelector('[data-date="'+task.created+'"] .num'),[{transform:'scale(.82)'},{transform:'scale(1.16)'},{transform:'scale(1)'}]);}
+    };
+    const edit=el('button','edit-btn');edit.setAttribute('aria-label','Изменить: '+task.title);
+    edit.onclick=()=>showEditor(task);
+    const meta=el('small');
+    if(task.person){const who=el('span','',task.person);who.prepend(glyph('user'));meta.append(who);}
+    if(late) meta.append(el('span','status late','Просрочено · '+compact(task.due)));
+    else if(!task.done && (task.due===now||task.due===next)){
+      const current=task.due===now;
+      meta.append(el('span','status due-label '+(current?'open today-label':'tomorrow-label'),current?'Срок сегодня':'Срок завтра'));
+    }else meta.append(el('span','',task.due?'До '+compact(task.due):'Без срока'));
+    if(!container.closest('#day-list') || task.created!==selected)meta.append(el('span','','Записано '+compact(task.created)));
+    if(task.recall_source && view==='week')meta.append(el('span','',sources[task.recall_source]));
+    edit.append(el('span','taskname',task.title),meta);
+    const pencil=el('button','pencil');pencil.append(glyph('pen'));pencil.setAttribute('aria-label','Редактировать запись');pencil.onclick=edit.onclick;
+    row.append(box,edit,pencil);container.append(row);
+  }
+}
+function renderDay(d){
+  const label=d.toLocaleDateString('ru',{day:'numeric',month:'long'});
+  const entries=tasks.filter(t=>t.created===selected);
+  const due=tasks.filter(t=>t.created!==selected && t.due===selected && !t.done);
+  $('day-heading').textContent=label;
+  const weekday=d.toLocaleDateString('ru',{weekday:'long'});
+  $('day-caption').textContent=selected===today()?'Сегодня, '+weekday:weekday[0].toUpperCase()+weekday.slice(1);
+  const panel=$('day-list');panel.replaceChildren();
+  if(!entries.length&&!due.length){
+    emptyState(panel,'На этот день дел нет',selected===today()?'Записать дело':null);
+  }else{
+    if(due.length){
+      panel.append(el('h3','subhead','Срок в этот день'));
+      const dueRows=el('div');panel.append(dueRows);list(dueRows,due);
+      if(entries.length)panel.append(el('h3','subhead','Записано в этот день'));
+    }
+    const rows=el('div');panel.append(rows);list(rows,entries);
+  }
+  $('day-add').title='Указать срок '+label;
+  $('day-add').setAttribute('aria-label','Записать дело со сроком '+label);
+}
+function renderList(){
+  const inbox=view==='inbox',q=$('search').value.trim().toLocaleLowerCase('ru');
+  $('list-title').textContent=inbox?'Без срока':'Все дела';
+  const matches=tasks.filter(t=>(!inbox||!t.due)&&[t.title,t.person].some(s=>(s||'').toLocaleLowerCase('ru').includes(q)));
+  list($('items'),matches,q?'Ничего не найдено':inbox?'Нет дел без срока':'Дел пока нет');
+}
+$('search').oninput=renderList;
+function draw(){
+  const now=today(),d=parseDay(selected),y=d.getFullYear(),m=d.getMonth(),grid=$('grid');
+  const byDate=new Map(),byDeadline=new Map();
+  const people=new Set();
+  for(const t of tasks){
+    if(!byDate.has(t.created))byDate.set(t.created,[]);
+    byDate.get(t.created).push(t);
+    if(t.due&&!t.done)byDeadline.set(t.due,(byDeadline.get(t.due)||0)+1);
+    if(t.person)people.add(t.person);
+  }
+  $('contacts').replaceChildren(...Array.from(people,x=>new Option(x,x)));
+  $('inbox-count').textContent=tasks.filter(t=>!t.done&&!t.due).length;
+  $('inbox-count').hidden=$('inbox-count').textContent==='0';
+  $('calendar-view').hidden=view!=='calendar';
+  $('list-view').hidden=view!=='list'&&view!=='inbox';
+  $('week-view').hidden=view!=='week';
+  for(const tab of document.querySelectorAll('[data-view]'))tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
+  if(view==='week')renderWeek(now);else $('week-groups').replaceChildren();
+  if(view==='list'||view==='inbox')renderList();else $('items').replaceChildren();
+  $('agenda-body').hidden=view!=='calendar';
+  $('agenda').classList.toggle('summary-only',view!=='calendar');
+  if(view==='calendar') renderDay(d);else $('day-list').replaceChildren();
+  renderDeadlines(now);
+  $('calendar-view').dataset.season=['winter','winter','spring','spring','spring','summer','summer','summer','fall','fall','fall','winter'][m];
+  const name=d.toLocaleDateString('ru',{month:'long'});
+  $('month').textContent=name[0].toUpperCase()+name.slice(1);$('year').textContent=y;
+  const offset=(new Date(y,m,1).getDay()+6)%7,length=new Date(y,m+1,0).getDate();
+  const rows=Math.ceil((offset+length)/7);
+  grid.style.setProperty('--rows',rows);grid.replaceChildren();
+
+  for(let day=1-offset;day<=rows*7-offset;day++){
+    const date=new Date(y,m,day),iso=dateKey(date);
+    const items=(byDate.get(iso)||[]).sort((a,b)=>orderTasks(a,b,now));
+    const btn=el('button','day'+(iso===selected?' current':'')+(iso===now?' today':'')+(date.getMonth()!==m?' out':''));
+    btn.dataset.date=iso;btn.setAttribute('aria-pressed',String(iso===selected));
+    if(iso===now)btn.setAttribute('aria-current','date');
+    const line=el('span','numline');line.append(el('span','num',date.getDate()));btn.append(line);
+    const labels=[longDate(iso)];if(iso===now)labels.push('Сегодня');
+    if(byDeadline.has(iso)){
+      const marker=el('span','flagmark'+(iso<now?' late':''),byDeadline.get(iso));marker.prepend(glyph('flag'));line.append(marker);
+      labels.push('Срок у дел: '+byDeadline.get(iso));
+    }
+    if(items.length){
+      const notes=el('span','notes'),dots=el('span','dots');
+      const kind=t=>t.done?'done':isOverdue(t,now)?'late':'open';
+      const counts={late:0,open:0,done:0};
+      for(const t of items)counts[kind(t)]++;
+      for(const [key,text] of Object.entries({late:'Просрочено',open:'Открыто',done:'Готово'})){
+        if(counts[key]){labels.push(text+': '+counts[key]);dots.append(el('b',key));}
+      }
+      const first=items[0];
+      notes.append(el('span','chip '+kind(first),(first.done?'✓ ':kind(first)==='late'?'! ':'')+first.title));
+      if(items.length>1){
+        const more=el('span','extra','+'+(items.length-1));
+        for(const k of ['late','open','done'])if(counts[k]&&k!==kind(first))more.append(el('b',k));
+        notes.append(more);
+      }
+      btn.append(notes,dots);labels.push(first.title);
+    }
+    btn.setAttribute('aria-label',labels.join(', '));btn.title=labels.join(' · ');
+    btn.onclick=()=>selectDay(iso,true);
+    grid.append(btn);
+  }
+}
+function selectDay(iso,scroll=false){
+  $('agenda').scrollTop=0;
+  const previous=selected;
+  selected=iso;deadlineFilter=null;$('day-error').textContent='';draw();
+  const active=$('grid').querySelector('.current');
+  active.focus({preventScroll:true});
+  reveal($('agenda-body'),iso===previous?0:iso>previous?12:-12);
+  if(scroll && matchMedia('(max-width:900px)').matches && $('agenda').getBoundingClientRect().top>innerHeight-235){
+    $('agenda').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
   }
 }
 function renderWeek(currentDate) {
@@ -383,7 +820,7 @@ function renderWeek(currentDate) {
   const pending=tasks.filter(task=>!task.recall_source && inWeek(task.created));
   $('week-range').textContent=start.toLocaleDateString('ru',{day:'numeric',month:'short'})+' – '+longDate(to);
   $('week-next').disabled=weekOffset===0;
-  $('week-note').textContent='По дате, когда вспомнила. Дел с отметкой за неделю: '+marked.length+'.';
+  $('week-note').textContent='Дел с отметкой за неделю — '+marked.length+'.';
   const groups=$('week-groups');
   const expanded=new Set(Array.from(groups.querySelectorAll('details[open]'),el=>el.dataset.group));
   groups.replaceChildren();
@@ -407,7 +844,7 @@ function renderWeek(currentDate) {
   group('missed','Забыла записать после созвона',marked.filter(task=>task.missed_capture));
   group('lost','Записала, но упустила из виду',marked.filter(task=>!task.missed_capture && (task.recalled_late || task.recall_source==='colleague')));
   heading('Для сверки');
-  group('pending','Записала на этой неделе · пока без отметки',pending);
+  group('pending','Записи недели без отметки',pending);
 }
 function changeWeek(delta) {
   weekOffset=Math.min(0,weekOffset+delta);
@@ -416,80 +853,17 @@ function changeWeek(delta) {
 $('week-prev').onclick=()=>changeWeek(-1);
 $('week-next').onclick=()=>changeWeek(1);
 $('record-missed').onclick=()=>{
+  if(taskBusy)return;
   showEditor(null);
   const fields=$('edit').elements;
   fields.recall_source.value='review';fields.missed_capture.checked=true;
   updateRecallFields();
 };
-function draw() {
-  const d=parseDay(selected), y=d.getFullYear(), m=d.getMonth(), grid=$('grid');
-  const currentDate=today();
-  renderDeadlines(currentDate);
-  const unscheduled=tasks.filter(task=>!task.due);
-  $('inbox-count').textContent=unscheduled.filter(task=>!task.done).length;
-  $('calendar-view').hidden=view!=='calendar';
-  $('list-view').hidden=view!=='list' && view!=='inbox';
-  $('week-view').hidden=view!=='week';
-  if(view==='week') renderWeek(currentDate);
-  for(const tab of document.querySelectorAll('[data-view]')) tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
-  if(view==='list' || view==='inbox'){
-    const visible=view==='inbox'?unscheduled:[...tasks];
-    $('list-title').textContent=view==='inbox'?'Без срока':'Все дела';
-    list($('items'),visible,view==='inbox'?'Здесь появятся дела без даты.':'Запиши первое дело в строке выше.');
-  }
-  const monthName=d.toLocaleDateString('ru',{month:'long'});
-  $('month').textContent=monthName[0].toUpperCase()+monthName.slice(1);
-  $('year').textContent=y;
-  grid.replaceChildren();
-  const offset=(new Date(y,m,1).getDay()+6)%7;
-  const length=new Date(y,m+1,0).getDate();
-  const end=Math.ceil((offset+length)/7)*7-offset;
-  for(let day=1-offset;day<=end;day++){
-    const date=new Date(y,m,day);
-    if(day<1 || day>length){
-      const filler=document.createElement('span');
-      filler.className='filler'; filler.textContent=date.getDate(); filler.setAttribute('aria-hidden','true');
-      grid.append(filler);continue;
-    }
-    const iso=dateKey(date), items=tasks.filter(t=>t.created===iso);
-    const finished=items.filter(t=>t.done).length;
-    const late=items.filter(t=>isOverdue(t,currentDate)).length;
-    const open=items.length-finished-late;
-    const button=document.createElement('button'), num=document.createElement('span');
-    button.className='day'+(selected===iso?' current':'')+(today()===iso?' today':'');
-    button.dataset.date=iso;
-    button.setAttribute('aria-pressed',String(selected===iso));
-    num.className='num'; num.textContent=day; button.append(num);
-    const labels=[longDate(iso)];
-    const badges=document.createElement('span'); badges.className='badges';button.append(badges);
-    if(iso===today()) labels.push('Сегодня');
-    function badge(count,kind,symbol,label){
-      if(!count)return;
-      const tag=document.createElement('span');
-      tag.className='tag '+kind;tag.textContent=symbol+' '+count;
-      badges.append(tag);labels.push(label+': '+count);
-    }
-    badge(late,'late','!','Просрочено');
-    badge(open,'open','○','Открыто');
-    badge(finished,'done','✓','Готово');
-    const firstOpen=items.find(t=>isOverdue(t,currentDate)) || items.find(t=>!t.done);
-    if(firstOpen){
-      const preview=document.createElement('span');
-      preview.className='day-preview'; preview.textContent=firstOpen.title;button.append(preview);
-      labels.push(firstOpen.title);
-    }
-    button.setAttribute('aria-label',labels.join(', '));button.title=labels.join(' · ');
-    button.onclick=()=>{$('day-error').textContent='';selected=iso;draw();grid.querySelector('[aria-pressed=true]').focus();$('agenda').showModal();};
-    grid.append(button);
-  }
-  $('day-heading').textContent=d.toLocaleDateString('ru',{day:'numeric',month:'long'});
-  list($('day-list'),tasks.filter(t=>t.created===selected),'В этот день записей пока нет.');
-}
 // Deadlines include the whole due date in the user's local time.
 function scheduleDateChange() {
-  const next=new Date();
+  const current=today(), next=new Date();
   next.setHours(24,0,0,0);
-  setTimeout(()=>{draw();scheduleDateChange();},next.getTime()-Date.now()+100);
+  setTimeout(()=>{if(selected===current)selected=today();draw();scheduleDateChange();},next.getTime()-Date.now()+100);
 }
 scheduleDateChange();
 function read(form) {
@@ -497,25 +871,72 @@ function read(form) {
   if (!title) {input.value='';input.reportValidity();return;}
   return {title, person:form.elements.person.value.trim(), due:form.elements.due.value};
 }
-function setDetails(expanded){
-  $('detail-fields').hidden=!expanded;
-  $('details-toggle').setAttribute('aria-expanded',String(expanded));
+const capture=$('capture');
+function updateTools(){
+  const {due,person}=capture.elements;
+  $('date-toggle').querySelector('span').textContent=due.value?compact(due.value):'Срок';
+  $('person-toggle').querySelector('span').textContent=person.value.trim()||'С кем';
+  $('date-toggle').classList.toggle('filled',!!due.value);
+  $('person-toggle').classList.toggle('filled',!!person.value.trim());
 }
-$('details-toggle').onclick=()=>setDetails($('detail-fields').hidden);
-for(const tab of document.querySelectorAll('[data-view]'))tab.onclick=()=>{view=tab.dataset.view;draw();};
-$('capture').onsubmit=async e=>{
-  e.preventDefault();
-  const form=e.currentTarget,values=read(form);
-  if(!values)return;
-  if (!await saveTask(null,values,form)) return;
-  selected=today();
-  form.reset();setDetails(false);
-  draw();
-  form.elements.title.focus();
+function setDetails(field){
+  for(const id of ['date','person']){
+    $(id+'-field').hidden=id!==field;
+    $(id+'-toggle').setAttribute('aria-expanded',String(field===id));
+  }
+  updateTools();
+}
+for(const id of ['date','person']){
+  $(id+'-toggle').onclick=()=>{
+    const open=$(id+'-field').hidden;
+    setDetails(open?id:null);
+    if(open)$(id+'-field').querySelector('input').focus();
+  };
+}
+capture.addEventListener('input',updateTools);
+capture.addEventListener('keydown',e=>{if(e.key==='Escape'){setDetails(null);capture.elements.title.focus();}});
+for(const b of document.querySelectorAll('[data-due]'))b.onclick=()=>{
+  capture.elements.due.value=b.dataset.due==='now'?today():b.dataset.due==='next'?tomorrowOf(today()):'';
+  setDetails(null);capture.elements.title.focus();
 };
-$('close-agenda').onclick=()=>$('agenda').close();
-$('agenda').addEventListener('close',()=>document.querySelector('[data-date="'+selected+'"]')?.focus());
-$('day-add').onclick=()=>{showEditor(null);$('edit').elements.due.value=selected;};
+function focusCapture(){
+  capture.elements.title.focus({preventScroll:true});
+  if(capture.getBoundingClientRect().top<0)capture.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+}
+function goView(next){
+  $('agenda').scrollTop=0;
+  view=next;deadlineFilter=null;$('search').value='';draw();
+  reveal($(view==='calendar'?'calendar-view':view==='week'?'week-view':'list-view'));
+}
+for(const tab of document.querySelectorAll('[data-view]'))tab.onclick=()=>goView(tab.dataset.view);
+$('home').onclick=()=>{selected=today();goView('calendar');};
+capture.onsubmit=async e=>{
+  e.preventDefault();
+  const values=read(capture);if(!values)return;
+  if(!await saveTask(null,values,capture))return;
+  $('agenda').scrollTop=0;
+  selected=today();deadlineFilter=null;$('search').value='';
+  if((view==='inbox'&&values.due)||view==='week')view='calendar';
+  capture.reset();setDetails(null);draw();
+  reveal(view==='calendar'?$('day-list'):$('items'));
+  if(matchMedia('(pointer:coarse)').matches)document.activeElement.blur();
+  else capture.elements.title.focus({preventScroll:true});
+};
+$('day-add').onclick=()=>{
+  if(taskBusy)return;
+  showEditor(null);$('edit').elements.due.value=selected;
+};
+$('discard').onclick=()=>$('editor').close();
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select,[contenteditable]'))return;
+  if(e.code==='KeyN'){e.preventDefault();focusCapture();}
+  if(e.key==='/' && (view==='inbox'||view==='list')){e.preventDefault();$('search').focus();}
+  if(e.target.matches('.day') && ['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault();const d=parseDay(e.target.dataset.date);
+    d.setDate(d.getDate()+({ArrowLeft:-1,ArrowRight:1,ArrowDown:7,ArrowUp:-7})[e.key]);
+    selectDay(dateKey(d));
+  }
+});
 $('edit').onsubmit=async e=>{
   e.preventDefault();
   const values=read(e.currentTarget);
@@ -533,14 +954,26 @@ $('edit').onsubmit=async e=>{
   }
   if (Object.keys(changes).length && !await saveTask(editing,changes,e.target)) return;
   if(!editing){
-    if ($('agenda').open) $('agenda').close();
+    $('agenda').scrollTop=0;deadlineFilter=null;
     selected=today();
   }
+  if(view==='inbox' && values.due && activeOwner)announce('Срок добавлен. Дело теперь в общем списке.');
   $('editor').close();draw();
 };
 $('cancel').onclick=()=>$('editor').close();
-function moveMonth(shift){const d=parseDay(selected);selected=dateKey(new Date(d.getFullYear(),d.getMonth()+shift,1));draw();}
-$('prev').onclick=()=>moveMonth(-1);$('next').onclick=()=>moveMonth(1);$('now').onclick=()=>{selected=today();draw();};
+
+function moveMonth(shift){
+  $('agenda').scrollTop=0;
+  const d=parseDay(selected);
+  const first=new Date(d.getFullYear(),d.getMonth()+shift,1);
+  const iso=dateKey(first);
+  selected=iso.slice(0,7)===today().slice(0,7)?today():iso;
+  deadlineFilter=null;draw();
+  reveal($('grid'),shift*18);reveal($('month'),shift*10);
+  animate(document.querySelector('.landscape'),[{scale:1.045,translate:(shift*7)+'px 0'},{scale:1,translate:'0 0'}],620);
+  animate(document.querySelector('.flock'),[{transform:'translate(0,0)'},{transform:'translate('+shift*24+'px,-8px)'},{transform:'none'}],850);
+}
+$('prev').onclick=()=>moveMonth(-1);$('next').onclick=()=>moveMonth(1);$('now').onclick=()=>selectDay(today());
 draw();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
@@ -557,7 +990,7 @@ let authBusy = false;
 let initialized = false;
 
 function renderAccount() {
-  $('account-button').textContent = account ? 'Мой аккаунт' : 'Войти';
+  $('account-name').textContent = account ? 'Мой аккаунт' : 'Войти';
   $('account-heading').textContent = account ? 'Мой аккаунт' : registering ? 'Создать аккаунт' : 'Вход в планер';
   $('account-info').hidden = !account;
   accountForm.hidden = !!account;
@@ -572,8 +1005,8 @@ function renderAccount() {
 function applySession(session) {
   const next = session?.user ?? null;
   if (!initialized || account?.id !== next?.id) {
-    for (const id of ['editor','agenda']) if ($(id).open) $(id).close();
-    editing = null;
+    if ($('editor').open) $('editor').close();
+    editing = null;deadlineFilter=null;weekOffset=0;$('search').value='';$('edit').reset();$('edit-error').textContent='';$('feedback').textContent='';$('created-info').textContent='';
     $('capture').reset();
     setDetails(false);
     epoch++;
@@ -589,7 +1022,7 @@ function applySession(session) {
       const version=epoch;
       setTimeout(()=>{if(version===epoch) refreshTasks();},0);
     } else {
-      loadLocalTasks();setSyncStatus('На этом устройстве · Войди для синхронизации');
+      loadLocalTasks();setSyncStatus('Без входа дела остаются в этом браузере');
     }
     authStatus.textContent = '';
     accountForm.elements.password.value = '';
@@ -604,7 +1037,7 @@ function explainAuthError(error) {
   const messages = {
     invalid_credentials:'Проверь почту и пароль. Для первого входа нажми «Создать аккаунт».',
     email_not_confirmed:'Открой письмо Supabase и подтверди почту, затем войди.',
-    email_address_not_authorized:'Почтовая служба этого учебного проекта отправляет письма участникам проекта Supabase. Используй почту владельца проекта.',
+    email_address_not_authorized:'Регистрация доступна только для приглашённых адресов.',
     over_email_send_rate_limit:'Достигнут лимит писем. Попробуй запросить письмо позже.',
     over_request_rate_limit:'Слишком много запросов. Попробуй позже.',
     weak_password:'Выбери более длинный пароль.',
@@ -620,7 +1053,7 @@ $('account-close').onclick = () => $('account-dialog').close();
 $('account-dialog').addEventListener('close', () => { accountForm.elements.password.value = ''; });
 $('auth-mode').onclick = () => {
   registering = !registering;
-  authStatus.textContent = registering ? 'Для учебного проекта используй почту своего аккаунта Supabase. Придумай отдельный пароль планера.' : '';
+  authStatus.textContent = registering ? 'Укажи почту и придумай отдельный пароль для планера.' : '';
   accountForm.elements.password.value = '';
   renderAccount();
 };
