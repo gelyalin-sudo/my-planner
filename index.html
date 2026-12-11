@@ -358,6 +358,34 @@ body.dragging #feedback{visibility:hidden}
 #agenda-body:has(:is(#day-list,#deadline-items):not([hidden]) .grip) #move-tip{display:flex}
 #move-tip i{margin-top:1px;color:var(--rose)}
 #move-tip svg{stroke-width:3}
+
+#insights{margin:18px 0 22px}
+#insights h3{font-size:16px;letter-spacing:-.02em}
+#insights p,.activity-help{font-size:13px;line-height:1.5;color:var(--muted)}
+.impact{border-radius:15px;background:#fff3f6;padding:17px 19px;display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+#impact-count{font-size:25px;color:var(--rose);font-weight:650;white-space:nowrap;letter-spacing:-.03em}
+#impact-meter,#impact-note{grid-column:1/-1}
+#impact-meter{height:6px;border-radius:9px;background:#efdde4;overflow:hidden}
+#impact-meter div{height:100%;border-radius:inherit;background:#bc416e;transition:width .25s}
+.activity-title,.activity-days{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.activity-title{margin:17px 0 6px}
+#activity-refresh{font-size:13px;padding:6px 0 6px 9px}
+#activity-refresh svg{width:14px;height:14px}
+#activity-state:not(:empty){margin:6px 0 12px}
+.activity-days{padding:9px 0 14px}
+#active-days{font-size:14px;font-weight:550}
+#activity-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;flex:1;max-width:350px}
+#activity-strip span{background:#f6f3f5;color:#73646e;text-align:center;padding:6px 0;border-radius:8px;font-size:12px;font-weight:550}
+#activity-strip span.used{color:#fff;background:var(--rose)}
+#activity-counts{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin:0 0 10px}
+#activity-counts div{display:flex;align-items:baseline;justify-content:space-between;border-top:1px solid var(--line);gap:6px;padding:8px 0}
+#activity-counts dt{font-size:13px}
+#activity-counts dd{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600;margin:0}
+.activity-help summary{cursor:pointer;color:var(--rose);padding:4px 0}
+.activity-help p{margin:6px 0}
+@media(max-width:560px){.impact{padding:14px;gap:7px}#impact-count{font-size:21px}.activity-days{display:block}#activity-strip{margin-top:9px;max-width:none}#activity-counts{column-gap:16px}#activity-counts dt{font-size:12px}#activity-counts div{align-items:center}}
+@media(max-width:360px){#activity-counts{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -443,7 +471,26 @@ body.dragging #feedback{visibility:hidden}
 <button id="week-prev" aria-label="Предыдущая неделя"><i data-icon="left"></i></button><span id="week-range"></span><button id="week-next" aria-label="Следующая неделя"><i data-icon="right"></i></button></div></div>
 <div id="week-totals"><span><strong id="week-total">0</strong>Записано</span><span><strong id="week-done">0</strong>Выполнено</span><span><strong id="week-open">0</strong>Осталось</span></div>
 <div id="progress" aria-hidden="true"><div></div></div>
-<p id="week-note"></p><div id="week-groups"></div>
+<p id="week-note"></p><section id="insights" aria-label="Аналитика за неделю">
+  <div class="impact">
+    <div class="impact-copy"><h3>Планер помог вовремя</h3><p id="impact-caption"></p></div>
+    <strong id="impact-count"></strong>
+    <div id="impact-meter" aria-hidden="true"><div></div></div>
+    <p id="impact-note"></p>
+  </div>
+  <div class="activity-title"><h3>Активность</h3><button type="button" class="quiet" id="activity-refresh" hidden><i data-icon="refresh"></i>Обновить</button></div>
+  <p id="activity-state" role="status"></p>
+  <div id="activity-data" hidden>
+    <div class="activity-days"><strong id="active-days"></strong><div id="activity-strip"></div></div>
+    <dl id="activity-counts"></dl>
+    <details class="activity-help"><summary>Как считаются действия</summary>
+      <p>Активный день — день хотя бы с одним событием. Открытием считаем загрузку планера после входа, в том числе при обновлении страницы, и первый возврат во вкладку в новый день.</p>
+      <p>Считаем каждое сохранённое действие. Если закрыть дело дважды, вернув его в работу, будет два выполнения. Дела из корзины остаются в истории действий. Импорт старых записей не считается созданием.</p>
+      <p>Умный ввод учитывается один раз при создании дела, если сохранилась распознанная дата или имя. В журнале Supabase хранятся тип действия, день, время записи и идентификаторы события и аккаунта. Данные собираются с момента подключения.</p>
+    </details>
+  </div>
+</section>
+<div id="week-groups"></div>
 <button id="record-missed"><i data-icon="plus"></i>Добавить пропущенное дело</button></section>
 </main>
 <datalist id="contacts"></datalist>
@@ -615,7 +662,7 @@ async function refreshTasks() {
 function normalize(values) {
   return {...values, person:values.person || null, due:values.due || null};
 }
-async function saveTask(task, changes, form) {
+async function saveTask(task, changes, form, smart=false) {
   if (taskBusy) return false;
   if (!activeOwner) {
     if (task) Object.assign(task,changes);
@@ -656,6 +703,7 @@ async function saveTask(task, changes, form) {
     const index = tasks.findIndex(item=>item.id===row.id);
     if (index<0) tasks.unshift(row); else tasks[index]=row;
     if (form) delete form.dataset.draftId;
+    savedEvents(task,row,changes,smart);
     setSyncStatus('Сохранено в аккаунте');
     draw();
     return row;
@@ -1209,6 +1257,130 @@ function selectDay(iso,scroll=false){
     $('agenda').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
   }
 }
+// Analytics never receives task text, contacts, deadlines or task IDs.
+// Keep retries in this tab only. UUIDs make a retry after a lost response safe.
+const eventLabels={
+  planner_opened:'Открытия',task_created:'Новые дела',
+  task_completed:'Выполнения',task_reopened:'Снова в работе',
+  deadline_changed:'Смены срока',smart_input_used:'Умный ввод',
+  task_trashed:'В корзину',task_restored:'Восстановления'
+};
+let eventQueue=[],sendingEvents=false,openDay='',eventRetry,reportRequest=0;
+function clearActivity(){
+  reportRequest++;clearTimeout(eventRetry);
+  eventQueue=[];sendingEvents=false;openDay='';
+  $('activity-data').hidden=true;
+  for(const id of ['activity-counts','activity-strip','active-days','activity-state','impact-count','impact-caption','impact-note'])$(id).replaceChildren();
+}
+function recordEvents(names){
+  if(!activeOwner||!names.length)return;
+  try{
+    const day=today();
+    eventQueue.push(names.map(event_name=>({
+      event_name,event_day:day,event_id:crypto.randomUUID(),user_id:activeOwner
+    })));
+    void flushEvents();
+  }catch{/* A logging failure must not change the task save result. */}
+}
+function recordOpen(){
+  if(!activeOwner||document.hidden||openDay===today())return;
+  openDay=today();recordEvents(['planner_opened']);
+}
+async function flushEvents(){
+  if(!activeOwner||sendingEvents||!eventQueue.length)return;
+  const version=epoch;
+  clearTimeout(eventRetry);sendingEvents=true;
+  try{
+    while(eventQueue.length&&version===epoch){
+      const {error}=await client.from('planner_events').insert(eventQueue[0]);
+      if(version!==epoch)return;
+      // Each batch is atomic. A duplicate UUID means this batch was already saved.
+      if(error&&error.code!=='23505')throw error;
+      eventQueue.shift();
+    }
+  }catch{
+    if(version===epoch)eventRetry=setTimeout(flushEvents,30000);
+  }finally{
+    if(version===epoch){
+      sendingEvents=false;
+      if(view==='week')renderActivity();
+    }
+  }
+}
+window.addEventListener('online',flushEvents);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){recordOpen();void flushEvents();}
+});
+function savedEvents(previous,row,changes,smart){
+  const names=[];
+  if(!previous){
+    names.push('task_created');
+    if(smart)names.push('smart_input_used');
+  }else{
+    if('done' in changes&&!!previous.done!==!!row.done)names.push(row.done?'task_completed':'task_reopened');
+    if('deleted_at' in changes&&!!previous.deleted_at!==!!row.deleted_at)names.push(row.deleted_at?'task_trashed':'task_restored');
+    if('due' in changes&&(previous.due||null)!==(row.due||null))names.push('deadline_changed');
+  }
+  recordEvents(names);
+}
+function renderImpact(marked){
+  const helped=marked.filter(t=>t.recall_source==='planner'&&!t.recalled_late&&!t.missed_capture).length;
+  const missed=marked.filter(t=>t.missed_capture||t.recalled_late).length;
+  const count=marked.length;
+  $('impact-count').textContent=count?helped+' из '+count:'—';
+  $('impact-caption').textContent=count?'Увидела в планере без отметок о пропуске или опоздании':'Пока нет отметок за неделю';
+  $('impact-meter').hidden=!count;
+  $('impact-meter').firstElementChild.style.width=(count?100*helped/count:0)+'%';
+  $('impact-note').textContent=count
+    ?'Забыла записать или вспомнила поздно — '+missed+'. Учитываем день, когда ты вспомнила о деле.'
+    :'Открой дело и отметь, как и когда ты о нём вспомнила.';
+  $('impact-count').title='Увидела в планере и не отметила пропуск записи или опоздание';
+}
+let reportFrom='',reportTo='';
+async function renderActivity(){
+  const request=++reportRequest,from=reportFrom,to=reportTo,owner=activeOwner;
+  const state=$('activity-state'),panel=$('activity-data'),refresh=$('activity-refresh');
+  panel.hidden=true;refresh.hidden=!owner;
+  if(!owner){state.textContent='Войди, чтобы видеть действия с обоих ноутбуков. В гостевом режиме события не собираются.';return;}
+  state.textContent='Загружаем действия за неделю…';
+  const counts=Object.fromEntries(Object.keys(eventLabels).map(k=>[k,0]));
+  const days=new Set();
+  try{
+    for(let offset=0;;offset+=250){
+      const {data,error}=await client.from('planner_events').select('event_name,event_day')
+        .eq('user_id',owner).gte('event_day',from).lte('event_day',to)
+        .order('recorded_at').order('event_id').range(offset,offset+249);
+      if(request!==reportRequest||owner!==activeOwner||view!=='week')return;
+      if(error)throw error;
+      for(const e of data){
+        if(!Object.hasOwn(counts,e.event_name))continue;
+        counts[e.event_name]++;days.add(e.event_day);
+      }
+      if(data.length<250)break;
+    }
+    state.textContent=eventQueue.length?(sendingEvents?'Сохраняем последние действия…':'Часть действий ещё не отправлена. Нажми «Обновить», пока вкладка открыта.'):days.size?'':'За эту неделю ещё нет событий. Сбор начался после подключения аналитики.';
+    $('active-days').textContent='Активных дней — '+days.size;
+    const strip=$('activity-strip');strip.replaceChildren();
+    const day=parseDay(from);
+    for(const label of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']){
+      const key=dateKey(day),used=days.has(key);
+      const cell=el('span',used?'used':'',label);
+      cell.title=compact(key)+(used?' · Есть действия':' · Нет действий');
+      cell.setAttribute('aria-label',cell.title);strip.append(cell);day.setDate(day.getDate()+1);
+    }
+    const list=$('activity-counts');list.replaceChildren();
+    for(const [key,label] of Object.entries(eventLabels)){
+      const item=el('div'),value=el('dd','',counts[key]);value.dataset.event=key;
+      item.append(el('dt','',label),value);list.append(item);
+    }
+    panel.hidden=false;
+  }catch{
+    if(request===reportRequest)state.textContent='Не удалось загрузить статистику. Проверь сеть и нажми «Обновить».';
+  }
+}
+$('activity-refresh').onclick=()=>{void flushEvents();void renderActivity();};
+
+
 function renderWeek(currentDate) {
   const tasks=visibleTasks();
   const start=parseDay(currentDate);
@@ -1228,6 +1400,8 @@ function renderWeek(currentDate) {
   $('week-open').textContent=created.length-finished;
   $('progress').firstElementChild.style.width=(created.length?100*finished/created.length:0)+'%';
   $('week-note').textContent=created.length?'Из дел, записанных за выбранную неделю.':'За эту неделю записей нет.';
+  renderImpact(marked);
+  reportFrom=from;reportTo=to;void renderActivity();
   const groups=$('week-groups');
   const expanded=new Set(Array.from(groups.querySelectorAll('details[open]'),el=>el.dataset.group));
   groups.replaceChildren();
@@ -1251,7 +1425,7 @@ function renderWeek(currentDate) {
   }
   heading('Что упустила');
   group('missed','Забыла записать после созвона',marked.filter(task=>task.missed_capture));
-  group('lost','Записала, но упустила из виду',marked.filter(task=>!task.missed_capture && (task.recalled_late || task.recall_source==='colleague')));
+  group('lost','Вспомнила поздно или после напоминания коллеги',marked.filter(task=>!task.missed_capture && (task.recalled_late || task.recall_source==='colleague')));
 
 }
 function changeWeek(delta) {
@@ -1411,8 +1585,8 @@ $('home').onclick=()=>{selected=today();goView('calendar');};
 capture.onsubmit=async e=>{
   e.preventDefault();
   if(!read(capture))return;
-  const {title,due,person}=draftValues();
-  const saved=await saveTask(null,{title,due,person},capture);
+  const {title,due,person,fromText,whoFromText}=draftValues();
+  const saved=await saveTask(null,{title,due,person},capture,fromText||whoFromText);
   if(!saved)return;
   $('agenda').scrollTop=0;
   selected=today();deadlineFilter=null;$('search').value='';
@@ -1515,7 +1689,7 @@ function applySession(session) {
     dismissNotice();
     editing = null;deadlineFilter=null;weekOffset=0;$('search').value='';$('edit').reset();$('edit-error').textContent='';$('feedback').textContent='';$('created-info').textContent='';
     if(!carryGuestDraft)resetEntry();
-    shelf='active';stopPicking();finishDrag();epoch++;
+    shelf='active';stopPicking();finishDrag();epoch++;clearActivity();
     activeOwner=next?.id ?? null;
     delete $('capture').dataset.draftId;
     taskReady=!next;
@@ -1526,7 +1700,7 @@ function applySession(session) {
       tasks=[];setSyncStatus('Загружаем дела…');
       // Auth callbacks must release the session lock before calling PostgREST.
       const version=epoch;
-      setTimeout(()=>{if(version===epoch) refreshTasks();},0);
+      setTimeout(()=>{if(version===epoch){recordOpen();refreshTasks();}},0);
     } else {
       loadLocalTasks();setSyncStatus('Без входа дела остаются в этом браузере');
     }
