@@ -281,6 +281,50 @@ h1{font-size:26px}dialog{padding:20px}
 }
 @media(min-width:901px) and (max-height:810px){#agenda:not(.summary-only){max-height:max(440px,calc(100dvh - 298px))}}
 @media(prefers-reduced-motion:reduce){.landscape{transition:none}}
+
+#entry-hints{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.hint{font-size:13px;max-width:100%;overflow-wrap:anywhere;padding:6px 9px;border-radius:9px;background:var(--tint);color:var(--rose)}
+.hint:hover{background:#f9d7e4}
+#smart-tip{display:none;font-size:12px;margin:0 0 12px;color:var(--muted)}
+#capture:has(.entry input:focus) #smart-tip:not([hidden]){display:block;position:absolute;left:0;top:100%;padding:9px 12px;border-radius:10px;background:#fff8fa;box-shadow:0 4px 12px #54273814;border:1px solid var(--line);z-index:3;max-width:100%;pointer-events:none}
+#capture{position:relative}
+#feedback:not(:empty){display:flex;align-items:center;gap:14px;z-index:8;pointer-events:auto;padding:10px 16px;line-height:1.35}
+.notice-action{color:#ffcade;padding:5px 0;flex:none}
+.notice-action:hover{color:white}
+.row.spotlight{background:#fce4ed;border-radius:10px;box-shadow:0 0 0 4px #fce4ed}
+#guest-link,#guest-review,#guest-all{color:var(--rose);font-weight:600}
+#guest-link{font-size:13px;flex-basis:100%;min-height:24px}
+#guest-review{display:flex;margin:12px 0;background:var(--tint);padding:10px;border-radius:9px}
+#guest-owner,#guest-message{margin:12px 0;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+#guest-all{font-size:13px;margin:0 0 8px}
+#guest-options{max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+.guest-row{display:flex;align-items:center;gap:9px;padding:11px 3px;border-top:1px solid var(--line);overflow-wrap:anywhere;cursor:pointer}
+.guest-row small{display:block;color:var(--muted);margin-top:3px}
+.guest-row input{width:18px;height:18px;flex:none}
+#week-totals{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 0 14px;margin-top:20px;border-top:1px solid var(--line)}
+#week-totals span{color:var(--muted);font-size:13px;min-width:0}
+#week-totals strong{display:block;font-size:28px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+#week-totals span:nth-child(2) strong{color:var(--green)}
+#week-totals span:last-child strong{color:var(--rose)}
+#progress{height:6px;background:#f5e9ef;border-radius:5px;overflow:hidden}
+#progress div{height:100%;background:#438071;transition:width .3s var(--ease)}
+#week-note{margin-top:10px}
+.week-help{font-size:13px;color:var(--muted);margin:8px 0 10px}
+#agenda{scroll-margin-bottom:95px}
+@media(max-width:900px){
+ #agenda:not(.summary-only){min-height:0}
+ .workspace:has(#agenda:not(.summary-only) #deadline-items:not([hidden])){padding-bottom:112px}
+ #feedback:not(:empty){font-size:13px;gap:10px;bottom:max(12px,env(safe-area-inset-bottom))}
+ .row input{width:23px;height:23px}
+ .hint{min-height:34px}
+}
+@media(max-width:440px){
+ #week-totals span{font-size:12px}
+ #week-totals strong{font-size:24px}
+ #guest-dialog .actions{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){#progress div{transition:none}}
+
 </style>
 </head>
 <body>
@@ -300,13 +344,15 @@ h1{font-size:26px}dialog{padding:20px}
 <section id="capture-area">
 <form id="capture">
 <div class="entry"><i data-icon="pen"></i><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" aria-keyshortcuts="N" required><kbd title="Быстрая запись">N</kbd></div>
+<p id="smart-tip">Например, «Обновить требования завтра @Надя»</p>
+<div id="entry-hints" aria-live="polite" hidden></div>
 <div class="extras">
 <div id="person-field" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда" autocomplete="off" list="contacts"></label></div>
 <div id="date-field" hidden><label class="field">Срок<input type="date" name="due" max="9999-12-31"></label><div class="presets"><button type="button" data-due="now">Сегодня</button><button type="button" data-due="next">Завтра</button><button type="button" data-due="clear">Без срока</button></div></div>
 </div>
 <div class="tools"><button type="button" id="date-toggle" aria-expanded="false" aria-controls="date-field"><i data-icon="calendar"></i><span>Срок</span></button><button type="button" id="person-toggle" aria-expanded="false" aria-controls="person-field"><i data-icon="userPlus"></i><span>С кем</span></button><button class="primary" aria-label="Записать">Записать<i data-icon="enter"></i></button></div>
 </form>
-<div id="sync-bar"><i data-icon="cloud"></i><span role="status" id="sync-label">Проверяем вход…</span><button id="import-tasks" hidden></button></div>
+<div id="sync-bar"><i data-icon="cloud"></i><span role="status" id="sync-label">Проверяем вход…</span><button id="import-tasks" hidden></button><button id="guest-link" hidden></button></div>
 </section>
 <section id="calendar-view" class="paper">
 <div class="scene">
@@ -358,6 +404,8 @@ h1{font-size:26px}dialog{padding:20px}
 <section id="list-view" class="paper wide" hidden><div class="listhead"><h1 id="list-title">Все дела</h1><label class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Дело или имя" aria-label="Поиск по делу или собеседнику"></label></div><div id="items"></div></section>
 <section id="week-view" class="paper wide" hidden><div class="report-heading"><h1>Итоги недели</h1><div class="monthnav">
 <button id="week-prev" aria-label="Предыдущая неделя"><i data-icon="left"></i></button><span id="week-range"></span><button id="week-next" aria-label="Следующая неделя"><i data-icon="right"></i></button></div></div>
+<div id="week-totals"><span><strong id="week-total">0</strong>Записано</span><span><strong id="week-done">0</strong>Выполнено</span><span><strong id="week-open">0</strong>Осталось</span></div>
+<div id="progress" aria-hidden="true"><div></div></div>
 <p id="week-note"></p><div id="week-groups"></div>
 <button id="record-missed"><i data-icon="plus"></i>Добавить пропущенное дело</button></section>
 </main>
@@ -381,11 +429,17 @@ h1{font-size:26px}dialog{padding:20px}
 <label class="field">Пароль<input type="password" name="password" required autocomplete="current-password"></label>
 <div class="actions"><button type="button" id="auth-mode" class="quiet">Создать аккаунт</button><button id="auth-submit" class="primary">Войти</button></div>
 </form>
-<div id="account-info" hidden><p id="account-email"></p><p>Дела сохраняются в твоём аккаунте. На другом устройстве войди с той же почтой и обнови страницу.</p><button id="sign-out" class="quiet">Выйти на этом устройстве</button></div>
+<div id="account-info" hidden><p id="account-email"></p><p>Дела сохраняются в твоём аккаунте. На другом устройстве войди с той же почтой и обнови страницу.</p><button id="guest-review" hidden></button><button id="sign-out" class="quiet">Выйти на этом устройстве</button></div>
 <p id="auth-status" role="status" aria-live="polite"></p>
 </dialog>
 
-<p id="feedback" role="status"></p>
+<dialog id="guest-dialog" aria-labelledby="guest-heading">
+<h2 id="guest-heading">Дела из этого браузера</h2>
+<p id="guest-owner"></p><button type="button" id="guest-all">Выбрать все</button>
+<div id="guest-options"></div><p id="guest-message" role="status"></p>
+<div class="actions"><button class="quiet" id="guest-close">Позже</button><button class="primary" id="guest-submit" disabled>Перенести</button></div>
+</dialog>
+<div id="feedback" role="status" aria-live="polite"></div>
 <script>
 const $ = id => document.getElementById(id);
 const guestKey = 'obita-agreements-prototype-v1';
@@ -405,20 +459,69 @@ let tasks = [];
 let editing;
 let view='calendar';
 let feedbackTimeout;
-function announce(message) {
-  $('feedback').textContent=message;
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('feedback').animate?.([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:200});
-  clearTimeout(feedbackTimeout);
-  feedbackTimeout=setTimeout(()=>{$('feedback').textContent='';},4200);
+let localWriteFailed=false;
+function dismissNotice(){
+  clearTimeout(feedbackTimeout);$('feedback').replaceChildren();
 }
+function announce(message,label,action){
+  dismissNotice();
+  const bar=$('feedback');
+  bar.append(el('span','',message));
+  if(action){
+    const button=el('button','notice-action',label);
+    button.onclick=()=>{if(!taskBusy){dismissNotice();action();}};
+    bar.append(button);
+  }
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)bar.animate?.([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:200});
+  feedbackTimeout=setTimeout(dismissNotice,action?9000:3600);
+}
+function scrollAgenda(){
+  if(!matchMedia('(max-width:900px)').matches)return;
+  const panel=$('agenda');
+  panel.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+}
+function showTask(id){
+  if(!tasks.some(t=>t.id===id)){announce('Обнови список, чтобы найти запись.');return;}
+  goView('list');
+  const row=Array.from($('items').children).find(r=>r.dataset.task===id);
+  if(!row)return;
+  row.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
+  row.querySelector('.edit-btn').focus({preventScroll:true});
+  row.classList.add('spotlight');setTimeout(()=>row.classList.remove('spotlight'),2500);
+}
+function savedNotice(task,edited=false){
+  if(!task||(!activeOwner&&localWriteFailed))return;
+  const id=task.id;
+  const message=(edited?'Сохранено':'Записано '+compact(task.created))+(task.due?' · Срок '+compact(task.due):' · Без срока');
+  announce(message,'Показать',()=>showTask(id));
+}
+function completedNotice(task,filter){
+  const id=task.id,version=epoch,day=selected;
+  if(!activeOwner&&localWriteFailed)return;
+  const undo=async()=>{
+    if(version!==epoch)return;
+    const found=tasks.find(t=>t.id===id);
+    if(!found||!found.done)return;
+    if(await saveTask(found,{done:false})){
+      if(view==='calendar'&&selected===day&&!deadlineFilter&&filter){deadlineFilter=filter;draw();}
+      if(activeOwner||!localWriteFailed)announce('Дело снова открыто','Показать',()=>showTask(id));
+    }else if(version===epoch)announce('Не удалось вернуть дело','Повторить',undo);
+  };
+  const cleared=filter&&!deadlineFilter&&view==='calendar';
+  const message=cleared?{late:'Просроченных дел больше нет',today:'Все дела на сегодня выполнены',tomorrow:'Все дела на завтра выполнены'}[filter]:'Дело выполнено';
+  announce(message,'Отменить',undo);
+}
+
+
 function loadLocalTasks() {
-  try { tasks = JSON.parse(localStorage.getItem(guestKey) || '[]'); }
+  try { tasks = readGuest(); }
   catch { tasks = []; announce('Не удалось прочитать сохранённые на этом устройстве дела.'); }
 }
 loadLocalTasks();
 function commit(message) {
+  localWriteFailed=false;
   try { localStorage.setItem(guestKey, JSON.stringify(tasks)); }
-  catch { message += ' Запись доступна только до закрытия или обновления вкладки.'; }
+  catch { localWriteFailed=true;message='Запись доступна только до закрытия или обновления вкладки.'; }
   announce(message);
   draw();
 }
@@ -427,6 +530,10 @@ function lockTasks(locked) {
   for (const id of ['capture','edit','items','day-list','deadline-items','day-add','week-groups','record-missed']) $(id).inert = locked;
   $('refresh-tasks').disabled = locked;
   $('import-tasks').disabled = locked;
+  for(const id of ['guest-review','guest-link'])$(id).disabled=locked||!taskReady;
+  for(const id of ['guest-close','guest-all','guest-options'])$(id).inert=locked;
+  $('guest-submit').disabled=locked||!taskReady||!$('guest-options').querySelector('input:checked');
+  $('account-button').disabled=locked&&!!activeOwner;
 }
 lockTasks(true);
 function setSyncStatus(text) { $('sync-label').textContent = text; }
@@ -474,9 +581,9 @@ async function saveTask(task, changes, form) {
   if (taskBusy) return false;
   if (!activeOwner) {
     if (task) Object.assign(task,changes);
-    else tasks.unshift({...changes,created:today(),done:false});
+    else tasks.unshift({...changes,id:crypto.randomUUID(),created:today(),done:false});
     commit('Сохранено на этом устройстве.');
-    return true;
+    return task||tasks[0];
   }
   if (!taskReady) {
     announce('Сначала загрузи список кнопкой «Обновить».');
@@ -513,7 +620,7 @@ async function saveTask(task, changes, form) {
     if (form) delete form.dataset.draftId;
     setSyncStatus('Сохранено в аккаунте');
     draw();
-    return true;
+    return row;
   } catch {
     if (version === epoch) {
       const message='Не удалось подтвердить сохранение. Проверь сеть и повтори.';
@@ -540,8 +647,108 @@ $('import-tasks').onclick=async()=>{
     lockTasks(false); await refreshTasks();
   } catch { if (version===epoch) {lockTasks(false);setSyncStatus('Перенос не подтверждён. Прежние дела доступны для повторной попытки.');} }
 };
+// Guest entries are offered explicitly and never merged just because an account signed in.
+function readGuest(){
+  const saved=JSON.parse(localStorage.getItem(guestKey)||'[]');
+  if(!Array.isArray(saved))throw Error('Invalid local list');
+  const ids=new Set();
+  let changed=false;
+  for(const task of saved){
+    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(task.id||'') || ids.has(task.id)){task.id=crypto.randomUUID();changed=true;}
+    ids.add(task.id);
+  }
+  if(changed){try{localStorage.setItem(guestKey,JSON.stringify(saved));}catch{if(activeOwner)throw Error('Guest IDs could not be stored');}}
+  return saved;
+}
+function offerGuests(){
+  let count=0;
+  if(activeOwner){
+    try{count=readGuest().length;}catch{announce('Не удалось прочитать дела из браузера.');}
+  }
+  for(const id of ['guest-review','guest-link']){
+    $(id).hidden=!count;
+    $(id).textContent='Перенести из браузера ('+count+')';
+  }
+}
+let guestChoices=[];
+function updateSelection(){
+  const count=guestChoices.filter(x=>x.box.checked).length;
+  $('guest-submit').disabled=!count||taskBusy||!taskReady;
+  $('guest-submit').textContent=count?'Перенести ('+count+')':'Перенести';
+  $('guest-all').textContent=count===guestChoices.length?'Снять выбор':'Выбрать все';
+}
+function reviewGuests(){
+  if(!activeOwner)return;
+  if(!taskReady||taskBusy){$('guest-message').textContent='Подожди, пока загрузятся дела.';return;}
+  const group=$('guest-options');group.replaceChildren();
+  let pending;
+  try{pending=readGuest();}catch{announce('Не удалось прочитать дела из браузера.');return;}
+  if(!pending.length){offerGuests();return;}
+  $('guest-owner').textContent='Перенести выбранные дела в '+account.email+'? После проверки они останутся в аккаунте и исчезнут из гостевого списка.';
+  guestChoices=pending.map(task=>{
+    const label=el('label','guest-row'),box=el('input');box.type='checkbox';box.onchange=updateSelection;
+    const copy=el('span','',task.title);
+    copy.append(el('small','',[task.person,compact(task.created),task.done?'Выполнено':task.due?'Срок '+compact(task.due):'Без срока'].filter(Boolean).join(' · ')));
+    label.append(box,copy);group.append(label);
+    return {task,box};
+  });
+  $('guest-message').textContent='';updateSelection();$('guest-dialog').showModal();
+}
+$('guest-review').onclick=reviewGuests;$('guest-link').onclick=reviewGuests;
+$('guest-all').onclick=()=>{
+  const checked=guestChoices.some(x=>!x.box.checked);
+  for(const x of guestChoices)x.box.checked=checked;
+  updateSelection();
+};
+$('guest-close').onclick=()=>$('guest-dialog').close();
+$('guest-dialog').onclose=()=>{guestChoices=[];$('guest-options').replaceChildren();$('guest-owner').textContent='';};
+$('guest-dialog').oncancel=e=>{if(taskBusy)e.preventDefault();};
+function importRow(t){
+  return {id:t.id,title:t.title,created:t.created,done:!!t.done,person:t.person||null,due:t.due||null,
+    recall_source:t.recall_source||null,recalled_on:t.recalled_on||null,
+    missed_capture:!!t.missed_capture,recalled_late:!!t.recalled_late};
+}
+$('guest-submit').onclick=async()=>{
+  const owner=activeOwner,version=epoch;
+  const rows=guestChoices.filter(x=>x.box.checked).map(x=>importRow(x.task));
+  if(!owner||!rows.length||!taskReady||taskBusy)return;
+  lockTasks(true);
+  $('guest-message').textContent='Переносим и проверяем записи…';
+  try{
+    for(let i=0;i<rows.length;i+=50){
+      if(version!==epoch)return;
+      const batch=rows.slice(i,i+50);
+      const {error}=await client.from('tasks').upsert(batch.map(t=>({...t,user_id:owner})),{onConflict:'id',ignoreDuplicates:true});
+      if(error)throw error;
+      if(version!==epoch)return;
+      const check=await client.from('tasks').select(columns).eq('user_id',owner).in('id',batch.map(t=>t.id));
+      if(check.error)throw check.error;
+      const verified=new Map(check.data.map(t=>[t.id,JSON.stringify(importRow(t))]));
+      if(batch.some(t=>verified.get(t.id)!==JSON.stringify(t)))throw Error('Not confirmed');
+    }
+    if(version!==epoch)return;
+    // Keep any records added or changed by another tab during the request.
+    const confirmed=new Map(rows.map(t=>[t.id,JSON.stringify(t)]));
+    const remaining=readGuest().filter(t=>confirmed.get(t.id)!==JSON.stringify(importRow(t)));
+    localStorage.setItem(guestKey,JSON.stringify(remaining));
+    offerGuests();$('guest-dialog').close();
+    if($('account-dialog').open)$('account-dialog').close();
+    lockTasks(false);
+    await refreshTasks();
+    if(version===epoch)announce('Перенесено в аккаунт — '+rows.length);
+  }catch{
+    if(version===epoch)$('guest-message').textContent='Перенос не подтверждён. Записи остались в браузере. Повтори попытку.';
+  }finally{if(version===epoch)lockTasks(false);}
+};
+window.addEventListener('storage',e=>{
+  if(e.key!==guestKey)return;
+  if(activeOwner)offerGuests();
+  else if(!taskBusy&&!$('editor').open){loadLocalTasks();draw();}
+});
+
+
 document.addEventListener('visibilitychange',()=>{
-  if (!document.hidden && !$('editor').open) {if(!activeOwner && !taskBusy)loadLocalTasks();draw();refreshTasks();}
+  if (!document.hidden && !$('editor').open && !$('guest-dialog').open) {if(!activeOwner && !taskBusy&&!localWriteFailed)loadLocalTasks();draw();refreshTasks();}
 });
 const sources = Object.fromEntries(Array.from($('recall-source').options, option=>[option.value,option.textContent]));
 let weekOffset=0;
@@ -668,6 +875,7 @@ for(const period of Object.keys(periods)){
   $('due-'+period).onclick=()=>{
     if(view!=='calendar')view='calendar';
     $('agenda').scrollTop=0;deadlineFilter=deadlineFilter===period?null:period;draw();reveal($('agenda-body'));
+    if(deadlineFilter)scrollAgenda();
   };
 }
 function list(container,items,empty){
@@ -677,10 +885,11 @@ function list(container,items,empty){
   for(const task of [...items].sort((a,b)=>orderTasks(a,b,now))){
     const late=isOverdue(task,now);
     const row=el('div','row'+(late?' overdue':task.done?' complete':''));
+    row.dataset.task=task.id;
     const box=el('input');box.type='checkbox';box.checked=task.done;
     box.setAttribute('aria-label',(task.done?'Вернуть в работу: ':'Выполнить: ')+task.title);
     box.onchange=async()=>{
-      const done=box.checked;
+      const done=box.checked,filter=deadlineFilter;
       if(taskBusy){box.checked=task.done;return;}
       if(!reduced.matches){
         box.disabled=true;
@@ -688,7 +897,7 @@ function list(container,items,empty){
         await anim.finished.catch(()=>{});box.disabled=false;
       }
       if(!tasks.includes(task)||!await saveTask(task,{done})){box.checked=task.done;return;}
-      if(done){announce('Дело выполнено');animate($('grid').querySelector('[data-date="'+task.created+'"] .num'),[{transform:'scale(.82)'},{transform:'scale(1.16)'},{transform:'scale(1)'}]);}
+      if(done){completedNotice(task,filter);animate($('grid').querySelector('[data-date="'+task.created+'"] .num'),[{transform:'scale(.82)'},{transform:'scale(1.16)'},{transform:'scale(1)'}]);}
     };
     const edit=el('button','edit-btn');edit.setAttribute('aria-label','Изменить: '+task.title);
     edit.onclick=()=>showEditor(task);
@@ -715,7 +924,8 @@ function renderDay(d){
   $('day-caption').textContent=selected===today()?'Сегодня, '+weekday:weekday[0].toUpperCase()+weekday.slice(1);
   const panel=$('day-list');panel.replaceChildren();
   if(!entries.length&&!due.length){
-    emptyState(panel,'На этот день дел нет',selected===today()?'Записать дело':null);
+    const closed=tasks.some(t=>t.done && t.due===selected);
+    emptyState(panel,closed?'Все дела со сроком на '+label+' выполнены':'На этот день дел нет',selected===today()?'Записать дело':null);
   }else{
     if(due.length){
       panel.append(el('h3','subhead','Срок в этот день'));
@@ -801,6 +1011,7 @@ function draw(){
 function selectDay(iso,scroll=false){
   $('agenda').scrollTop=0;
   const previous=selected;
+  suggestDay(iso);
   selected=iso;deadlineFilter=null;$('day-error').textContent='';draw();
   const active=$('grid').querySelector('.current');
   active.focus({preventScroll:true});
@@ -820,7 +1031,13 @@ function renderWeek(currentDate) {
   const pending=tasks.filter(task=>!task.recall_source && inWeek(task.created));
   $('week-range').textContent=start.toLocaleDateString('ru',{day:'numeric',month:'short'})+' – '+longDate(to);
   $('week-next').disabled=weekOffset===0;
-  $('week-note').textContent='Дел с отметкой за неделю — '+marked.length+'.';
+  const created=tasks.filter(t=>inWeek(t.created));
+  const finished=created.filter(t=>t.done).length;
+  $('week-total').textContent=created.length;
+  $('week-done').textContent=finished;
+  $('week-open').textContent=created.length-finished;
+  $('progress').firstElementChild.style.width=(created.length?100*finished/created.length:0)+'%';
+  $('week-note').textContent=created.length?'Из дел, записанных за выбранную неделю.':'За эту неделю записей нет.';
   const groups=$('week-groups');
   const expanded=new Set(Array.from(groups.querySelectorAll('details[open]'),el=>el.dataset.group));
   groups.replaceChildren();
@@ -836,15 +1053,16 @@ function renderWeek(currentDate) {
     const title=document.createElement('h3');
     title.className='group-heading';title.textContent=text;groups.append(title);
   }
+  group('pending','Записи недели без отметки',pending);
   heading('Как вспомнила');
+  groups.append(el('p','week-help','Здесь учитывается дата, когда ты вспомнила о деле. Добавить отметку можно в самой записи.'));
   for(const [key,label] of Object.entries(sources)) {
     if(key) group(key,label,marked.filter(task=>task.recall_source===key));
   }
   heading('Что упустила');
   group('missed','Забыла записать после созвона',marked.filter(task=>task.missed_capture));
   group('lost','Записала, но упустила из виду',marked.filter(task=>!task.missed_capture && (task.recalled_late || task.recall_source==='colleague')));
-  heading('Для сверки');
-  group('pending','Записи недели без отметки',pending);
+
 }
 function changeWeek(delta) {
   weekOffset=Math.min(0,weekOffset+delta);
@@ -863,7 +1081,7 @@ $('record-missed').onclick=()=>{
 function scheduleDateChange() {
   const current=today(), next=new Date();
   next.setHours(24,0,0,0);
-  setTimeout(()=>{if(selected===current)selected=today();draw();scheduleDateChange();},next.getTime()-Date.now()+100);
+  setTimeout(()=>{if(selected===current)selected=today();updateTools();draw();scheduleDateChange();},next.getTime()-Date.now()+100);
 }
 scheduleDateChange();
 function read(form) {
@@ -871,13 +1089,75 @@ function read(form) {
   if (!title) {input.value='';input.reportValidity();return;}
   return {title, person:form.elements.person.value.trim(), due:form.elements.due.value};
 }
+// A typed date overrides the calendar suggestion. Manual choices always win.
 const capture=$('capture');
+let pickedDue='', manualDue=false, manualPerson=false;
+function resolveDate(text,now){
+  const d=parseDay(now);
+  const rel={сегодня:0,завтра:1,послезавтра:2};
+  if(Object.hasOwn(rel,text)){
+    d.setDate(d.getDate()+rel[text]);return dateKey(d);
+  }
+  const weekdays=['воскресенье','понедельник','вторник','среду','четверг','пятницу','субботу'];
+  const weekday=weekdays.indexOf(text.replace(/^в[о]?\s+/,''));
+  if(weekday!==-1){
+    d.setDate(d.getDate()+((weekday-d.getDay()+7)%7||7));return dateKey(d);
+  }
+  const months='января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
+  const [day,month,year]=text.split(/[.\s]+/);
+  const m=/^\d+$/.test(month)?Number(month)-1:months.indexOf(month);
+  if(m<0||m>11||+day<1||+day>31)return '';
+  let y=year?Number(year):d.getFullYear();
+  if(!year&&(m<d.getMonth()||(m===d.getMonth()&&+day<d.getDate())))y++;
+  const candidate=new Date(y,m,+day,12);
+  return candidate.getFullYear()===y && candidate.getMonth()===m && candidate.getDate()===+day ? dateKey(candidate):'';
+}
+function parseEntry(raw,now){
+  // Only parse isolated tokens. Never split an email address or a version number.
+  const text=raw.trim();
+  const names=[...text.matchAll(/(?:^|\s)@([\p{L}][\p{L}\p{M}\d_.-]*[\p{L}\d]|[\p{L}])(?=$|\s|[,;!?])/gu)];
+  const dates=[...text.matchAll(/(?:^|\s)((?:сегодня|завтра|послезавтра)|(?:в|во)\s+(?:воскресенье|понедельник|вторник|среду|четверг|пятницу|субботу)|\d{1,2}\.\d{1,2}(?:\.\d{4})?|\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?:\s+\d{4})?)(?=$|\s|[,;!?])/giu)];
+  const date=dates.length===1?dates[0]:null,who=names.length===1?names[0]:null;
+  const due=date&&!manualDue?resolveDate(date[1].toLowerCase(),now):'';
+  const person=who&&!manualPerson?who[1]:'';
+  const matches=[due&&date,person&&who].filter(Boolean).sort((a,b)=>b.index-a.index);
+  let title=text;
+  for(const match of matches)title=title.slice(0,match.index)+title.slice(match.index+match[0].length);
+  title=title.replace(/^[,;!?\s]+|[\s,;]+$/g,'').replace(/\s+([,;!?])/g,'$1').replace(/\s{2,}/g,' ');
+  if(!matches.length || !title)return {title:text,due:'',person:''};
+  return {title,due,person,dateToken:due?date:null,personToken:person?who:null};
+}
+function draftValues(){
+  const parsed=parseEntry(capture.elements.title.value,today());
+  const due=manualDue?capture.elements.due.value:parsed.due||pickedDue;
+  const person=manualPerson?capture.elements.person.value.trim():parsed.person;
+  return {...parsed,due,person,fromText:!!parsed.due,whoFromText:!!parsed.person};
+}
+function resetEntry(){
+  capture.reset();pickedDue='';manualDue=false;manualPerson=false;delete capture.dataset.draftId;
+  setDetails(null);
+}
 function updateTools(){
-  const {due,person}=capture.elements;
-  $('date-toggle').querySelector('span').textContent=due.value?compact(due.value):'Срок';
-  $('person-toggle').querySelector('span').textContent=person.value.trim()||'С кем';
-  $('date-toggle').classList.toggle('filled',!!due.value);
-  $('person-toggle').classList.toggle('filled',!!person.value.trim());
+  const info=draftValues();
+  const hints=$('entry-hints');hints.replaceChildren();
+  function hint(label,remove,explain){
+    const b=el('button','hint',label);b.type='button';b.title=explain;
+    b.setAttribute('aria-label',explain);b.append(glyph('x'));
+    b.onclick=()=>{remove();updateTools();focusCapture();};
+    hints.append(b);
+  }
+  if(info.due&&!manualDue)hint('Срок '+compact(info.due),()=>{
+    pickedDue='';manualDue=true;capture.elements.due.value='';
+  },info.fromText?'Не распознавать дату, оставить её в тексте':'Убрать предложенный срок');
+  if(info.whoFromText)hint(info.person,()=>{manualPerson=true;capture.elements.person.value='';},'Оставить имя в тексте');
+  hints.hidden=!hints.childElementCount;
+  $('smart-tip').hidden=!!capture.elements.title.value||!hints.hidden;
+  $('date-toggle').querySelector('span').textContent=manualDue&&info.due?compact(info.due):'Срок';
+  $('person-toggle').querySelector('span').textContent=manualPerson&&info.person?info.person:'С кем';
+  $('date-toggle').classList.toggle('filled',!!info.due);
+  $('person-toggle').classList.toggle('filled',!!info.person);
+  if(!manualDue)capture.elements.due.value=info.due;
+  if(!manualPerson)capture.elements.person.value=info.person;
 }
 function setDetails(field){
   for(const id of ['date','person']){
@@ -893,18 +1173,44 @@ for(const id of ['date','person']){
     if(open)$(id+'-field').querySelector('input').focus();
   };
 }
-capture.addEventListener('input',updateTools);
+// Editing a detected value replaces that token. Dismissing its chip preserves the plain text.
+function chooseManual(field){
+  const raw=capture.elements.title.value.trim();
+  const parsed=parseEntry(raw,today());
+  const token=field==='due'?parsed.dateToken:parsed.personToken;
+  if(token)capture.elements.title.value=(raw.slice(0,token.index)+raw.slice(token.index+token[0].length)).trim().replace(/^[,;!?]+\s*|[,;]+$/g,'');
+  if(field==='due'){manualDue=true;pickedDue='';}
+  else manualPerson=true;
+}
+capture.addEventListener('input',e=>{
+  if(e.target.name==='due'||e.target.name==='person')chooseManual(e.target.name);
+  if(e.target.name==='title'&&!e.target.value){
+    if(!capture.elements.person.value)manualPerson=false;
+    if(!capture.elements.due.value)manualDue=false;
+  }
+  updateTools();
+});
 capture.addEventListener('keydown',e=>{if(e.key==='Escape'){setDetails(null);capture.elements.title.focus();}});
 for(const b of document.querySelectorAll('[data-due]'))b.onclick=()=>{
+  chooseManual('due');
   capture.elements.due.value=b.dataset.due==='now'?today():b.dataset.due==='next'?tomorrowOf(today()):'';
   setDetails(null);capture.elements.title.focus();
 };
+function suggestDay(iso){
+  pickedDue=iso && iso!==today()?iso:'';
+  if(!capture.elements.due.value)manualDue=false;
+  updateTools();
+}
+
+
 function focusCapture(){
   capture.elements.title.focus({preventScroll:true});
   if(capture.getBoundingClientRect().top<0)capture.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
 }
 function goView(next){
   $('agenda').scrollTop=0;
+  if($('feedback').querySelector('button')?.textContent==='Показать')dismissNotice();
+  if(next!=='calendar'||selected===today())suggestDay('');
   view=next;deadlineFilter=null;$('search').value='';draw();
   reveal($(view==='calendar'?'calendar-view':view==='week'?'week-view':'list-view'));
 }
@@ -912,12 +1218,14 @@ for(const tab of document.querySelectorAll('[data-view]'))tab.onclick=()=>goView
 $('home').onclick=()=>{selected=today();goView('calendar');};
 capture.onsubmit=async e=>{
   e.preventDefault();
-  const values=read(capture);if(!values)return;
-  if(!await saveTask(null,values,capture))return;
+  if(!read(capture))return;
+  const {title,due,person}=draftValues();
+  const saved=await saveTask(null,{title,due,person},capture);
+  if(!saved)return;
   $('agenda').scrollTop=0;
   selected=today();deadlineFilter=null;$('search').value='';
   if((view==='inbox'&&values.due)||view==='week')view='calendar';
-  capture.reset();setDetails(null);draw();
+  resetEntry();draw();savedNotice(saved);
   reveal(view==='calendar'?$('day-list'):$('items'));
   if(matchMedia('(pointer:coarse)').matches)document.activeElement.blur();
   else capture.elements.title.focus({preventScroll:true});
@@ -952,18 +1260,21 @@ $('edit').onsubmit=async e=>{
   if (!editing || Object.entries(recall).some(([key,value])=>(editing[key] ?? (typeof value==='boolean' ? false : null))!==value)) {
     Object.assign(changes,recall);
   }
-  if (Object.keys(changes).length && !await saveTask(editing,changes,e.target)) return;
+  const changed=Object.keys(changes).length>0;
+  const saved=changed?await saveTask(editing,changes,e.target):editing;
+  if(!saved)return;
   if(!editing){
     $('agenda').scrollTop=0;deadlineFilter=null;
-    selected=today();
+    selected=today();suggestDay('');
   }
-  if(view==='inbox' && values.due && activeOwner)announce('Срок добавлен. Дело теперь в общем списке.');
   $('editor').close();draw();
+  if(changed)savedNotice(saved,!!editing);
 };
 $('cancel').onclick=()=>$('editor').close();
 
 function moveMonth(shift){
   $('agenda').scrollTop=0;
+  suggestDay('');
   const d=parseDay(selected);
   const first=new Date(d.getFullYear(),d.getMonth()+shift,1);
   const iso=dateKey(first);
@@ -1006,15 +1317,17 @@ function applySession(session) {
   const next = session?.user ?? null;
   if (!initialized || account?.id !== next?.id) {
     if ($('editor').open) $('editor').close();
+    if ($('guest-dialog').open) $('guest-dialog').close();
+    const carryGuestDraft=initialized&&!activeOwner&&next&&!!(capture.elements.title.value||capture.elements.person.value||capture.elements.due.value);
+    dismissNotice();
     editing = null;deadlineFilter=null;weekOffset=0;$('search').value='';$('edit').reset();$('edit-error').textContent='';$('feedback').textContent='';$('created-info').textContent='';
-    $('capture').reset();
-    setDetails(false);
+    if(!carryGuestDraft)resetEntry();
     epoch++;
     activeOwner=next?.id ?? null;
     delete $('capture').dataset.draftId;
-    lockTasks(false);
     taskReady=!next;
-    prepareLegacy(activeOwner);
+    lockTasks(false);
+    prepareLegacy(activeOwner);offerGuests();
     $('refresh-tasks').hidden=!next;
     if (next) {
       tasks=[];setSyncStatus('Загружаем дела…');
