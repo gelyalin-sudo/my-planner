@@ -207,8 +207,8 @@ h1{font-size:30px}h2{font-size:21px}h3{font-size:16px}
 #capture{padding:18px 17px 14px;transition:box-shadow .2s,border-color .2s}
 #capture:focus-within{border-color:#e4aac0;box-shadow:0 0 0 3px #f9e6ed}
 .entry{gap:11px;padding:0 3px 15px;color:var(--rose)}
-.entry input,.search input{background:transparent;outline:none;border:none;flex:1;padding:0;color:var(--ink);width:0}
-.entry input{font-size:17px;height:30px;font-weight:500}
+.entry textarea,.search input{background:transparent;outline:none;border:none;flex:1;padding:0;color:var(--ink);width:0}
+.entry textarea{font-size:17px;height:30px;font-weight:500}
 kbd{font-weight:500;font-family:inherit;font-size:11px;line-height:19px;border:1px solid var(--line);border-radius:5px;color:#897881;width:21px;text-align:center}
 .entry:focus-within kbd{opacity:0}
 .tools{gap:4px;border-top:1px solid var(--line);padding-top:12px}
@@ -327,7 +327,7 @@ nav i[data-icon]{display:none}
 #calendar-view,#capture,.paper{border-radius:16px}
 #capture{padding:10px 12px}
 .tools{gap:2px}.tools .primary{min-height:36px;font-size:13px}
-.entry input{font-size:16px}
+.entry textarea{font-size:16px}
 #capture-area{display:flex;flex-direction:column}
 .scene{height:106px}.heading h1{font-size:29px}.heading{margin-left:16px}
 .scene:after{background:linear-gradient(90deg,#fce2eb 0%,#fce2ebe6 22%,#fce2eb00 62%)}
@@ -639,9 +639,9 @@ h2{font-size:22px}
  .notes .chip:only-child span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
 }
 #capture .entry{gap:10px}
-.entry input,.field input,.field select,.field textarea,.search input{font-weight:450;line-height:1.42;letter-spacing:-.013em}
-.entry input{font-weight:510;font-size:17px}
-.entry input::placeholder,.search input::placeholder,.field input::placeholder,.field textarea::placeholder{font-weight:425;color:#897982}
+.entry textarea,.field input,.field select,.field textarea,.search input{font-weight:450;line-height:1.42;letter-spacing:-.013em}
+.entry textarea{font-weight:510;font-size:17px}
+.entry textarea::placeholder,.search input::placeholder,.field input::placeholder,.field textarea::placeholder{font-weight:425;color:#897982}
 kbd{background:#fcf9fa;border:1px solid var(--field-border);color:var(--muted)}
 #capture:focus-within{box-shadow:var(--ring);border-color:#cf8da0}
 #sync-bar{font-weight:430;font-size:12px}
@@ -730,7 +730,7 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
 @media(max-width:620px){
  .heading h1{font-size:clamp(27px,7.8vw,34px)}
  .heading .monthnav{margin-top:11px}
- .entry input{font-size:16px}
+ .entry textarea{font-size:16px}
  #sync-bar{font-size:11.5px}
  .row,.row.overdue{padding:14px 7px;gap:9px}
  #items .taskname{font-size:15.5px}
@@ -769,12 +769,242 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
 
 
 #edit .pair input{height:46px}
-.entry input:focus::placeholder{font-size:14px;color:#79636f}
+.entry textarea:focus::placeholder{font-size:14px;color:#79636f}
 #recall-details .flag input[type=checkbox]{appearance:none;width:18px;height:18px;border:1.5px solid #c5aab5;border-radius:6px;cursor:pointer;display:grid;place-content:center}
 #recall-details .flag input:checked{border-color:var(--rose);background:var(--rose)}
 #recall-details .flag input:checked:after{content:"";width:4px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
-@media(max-width:360px){.entry input:focus::placeholder{font-size:13px}}
+@media(max-width:360px){.entry textarea:focus::placeholder{font-size:13px}}
 @media(forced-colors:active){#recall-details .flag input[type=checkbox]{appearance:auto}}
+
+.entry textarea{resize:none;display:block;min-height:30px;padding:3px 0;max-height:104px;overflow-y:auto;scrollbar-width:thin}
+@media(max-width:620px){
+ :root{--phone-nav:calc(62px + env(safe-area-inset-bottom,0px));--gutter:clamp(10px,3vw,15px);scroll-padding-bottom:calc(var(--phone-nav) + 12px)}
+ body{background:#f7f6f6;-webkit-tap-highlight-color:transparent}
+ .bar,.workspace{width:calc(100% - 2 * var(--gutter))}
+ .bar{padding:6px 2px;min-height:56px;flex-wrap:nowrap}
+ .logo{font-size:21px;min-height:42px;gap:7px;flex:none}
+ .logo svg{width:31px;height:31px}
+ .user{gap:4px;min-width:0}
+ #refresh-tasks{width:40px;height:40px}
+ #account-button{height:38px;gap:6px;border-radius:13px;font-size:13px;padding-inline:11px}
+ .workspace{gap:12px;padding-top:12px;padding-bottom:calc(var(--phone-nav) + 20px)}
+ .workspace:has(#agenda:not(.summary-only) #deadline-items:not([hidden])){padding-bottom:calc(var(--phone-nav) + 64px)}
+ nav{
+  position:fixed;inset:auto 0 0;width:100%;height:var(--phone-nav);z-index:10;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+  padding:4px max(6px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+  border-top:1px solid #ebdfe4;background:#fffcfced;box-shadow:0 -4px 20px #53213a09;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)
+ }
+ nav button{flex-direction:column;gap:3px;justify-content:center;align-items:center;color:#77646e;line-height:1.15;font-size:11.5px;font-weight:510;letter-spacing:-.01em;border-radius:15px}
+ nav button:after{display:none}
+ nav button[aria-pressed=true]{color:#912a4d;font-weight:630;background:#fbeaf0}
+ nav button i[data-icon]{display:flex;height:23px;align-items:center}
+ nav button i svg{width:21px;height:21px;stroke-width:1.7}
+ nav button[aria-pressed=true] i svg{stroke-width:2}
+ #inbox-count{position:absolute;top:1px;left:calc(50% + 6px);font-size:10px;line-height:16px;min-width:16px;padding-inline:4px;border-radius:12px;background:#a33b60;color:white;box-shadow:0 0 0 1.5px #fff}
+ body.dragging nav{visibility:hidden}
+ #capture{padding:9px 13px 10px}
+ #capture .entry{padding:0 2px 7px;align-items:flex-start;gap:9px}
+ #capture .entry>i{margin-top:8px}
+ #capture .entry textarea{font-size:16px;line-height:22px;padding-block:6px;min-height:34px;max-height:100px;scroll-margin-block:12px}
+ #capture .entry textarea:focus::placeholder{font-size:14px}
+ .tools{padding-top:8px;gap:5px}
+ .tools button:not(.primary){padding:0 9px;min-height:40px;border-radius:12px;gap:5px;background:#faf4f6;color:#75445a;min-width:0}
+ .tools button.filled,.tools button[aria-expanded=true]{background:#f9e2eb;color:#922850}
+ .tools button:not(.primary) i[data-icon]{display:inline-flex;font-size:13px}
+ .tools .primary{min-height:40px;padding-inline:15px;font-size:14px}
+ .tools .primary i[data-icon]{display:none}
+ .tools button span{max-width:23vw}
+ #sync-bar{margin:5px 6px 0;min-height:22px;font-size:11.5px;line-height:1.35}
+ #sync-bar:has(+ #feedback.in-entry:not(:empty)){display:none}
+ #feedback.in-entry:not(:empty){position:static;left:auto;bottom:auto;transform:none;max-width:none;width:auto;display:flex;justify-content:center;padding:0 6px;gap:9px;margin:3px 0 -2px;font-size:12px;min-height:26px;background:transparent;box-shadow:none;color:var(--green);border-radius:0}
+ #feedback.in-entry .notice-action{color:var(--rose);padding:5px 2px;font-size:12px;line-height:1.35;font-weight:650}
+ #feedback:not(.in-entry):not(:empty){bottom:calc(var(--phone-nav) + 10px);max-width:calc(100% - 24px);padding:8px 14px;z-index:11}
+ .notice-action{min-height:34px}
+ #feedback.in-entry .notice-action{min-height:26px}
+ .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+ .presets button{background:#fcf3f6;padding:6px;min-height:39px;color:#8a3853}
+ #entry-hints{margin-bottom:9px}
+ .hint{min-height:36px}
+ .scene{height:112px}
+ .heading{margin-left:17px}
+ .heading h1{font-size:clamp(26px,7.5vw,34px)}
+ .heading .monthnav{margin-top:9px;padding:2px}
+ .heading .monthnav button{height:36px;min-width:39px;font-size:13px}
+ #fur-toggle{width:39px;height:39px;right:15px;bottom:14px}
+ .week{height:35px}
+ .week span{font-size:12px;font-weight:590}
+ #grid{grid-auto-rows:clamp(44px,11.9vw,58px)}
+ .day{padding:4px 0 0;gap:2px}
+ .day .num{height:25px;width:25px;font-size:14px}
+ .flagmark{right:3px;top:4px}
+ .flagmark svg{width:9px;height:9px}
+ .dots{gap:4px;margin-top:1px}
+ .dots b{width:6px;height:6px}
+ .legend{padding:12px 13px;font-size:11px}
+ #agenda #deadlines{gap:11px;padding:14px 15px 15px}
+ #deadlines h2{font-size:16px}
+ .deadline-bar{gap:6px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;min-width:0}
+ .deadline-bar:has(#due-late:not([hidden])){grid-auto-columns:auto}
+ .deadline-bar button,.deadline-bar:has(#due-late:not([hidden])) button{min-height:42px;gap:5px;padding:6px 4px;font-size:12px;border-radius:12px;white-space:nowrap}
+ .deadline-bar button[aria-pressed=true]:after{display:none}
+ .deadline-bar b{min-width:19px;line-height:20px}
+ #agenda-body{padding:15px}
+ #day-add{width:42px;height:42px}
+ #day-heading{font-size:21px}
+ #day-caption{font-size:13px}
+ #day-list,#deadline-items{margin-top:10px}
+ .row,.row.overdue,#agenda .row{padding:15px 6px;gap:9px}
+ #agenda .row.overdue{padding-block:15px}
+ .row input{position:relative;flex:none;width:23px;height:23px;margin:0}
+ .row input:before{content:"";position:absolute;inset:-7px;border-radius:50%}
+ .taskname,#items .taskname{font-size:15.5px;line-height:1.4;font-weight:535}
+ .edit-btn small,#items .edit-btn small{margin-top:7px;gap:5px 9px}
+ .bin-btn,.grip{width:38px;height:42px;margin-block:-10px}
+ .bin-btn{margin-inline:-6px -9px}
+ .bin-btn svg{width:18px;height:18px}
+ .grip{margin-inline:-9px -5px}
+ #move-tip{font-size:12px;line-height:1.45}
+ #move-bar{font-size:13px;gap:6px;padding:8px 11px}
+ #move-bar button{min-height:38px}
+ .wide{padding:17px 15px}
+ .listhead,.report-heading{gap:13px;margin-bottom:14px}
+ .listhead h1,.report-heading h1{font-size:24px}
+ .search{height:44px;padding:0 12px;border-radius:13px}
+ #shelves{margin-bottom:12px}
+ #shelves button{min-height:40px;font-size:13px}
+ #week-view .monthnav{width:100%;justify-content:space-between}
+ #week-view .monthnav button{width:39px;height:39px;flex:none;background:#fcf5f7;border-radius:12px}
+ #week-range{font-weight:540;text-align:center;line-height:1.3;font-size:13px}
+ #week-totals{margin-top:14px}
+ #activity-refresh,.activity-help summary,#record-missed{min-height:40px}
+ .week-group summary{min-height:46px;font-size:14px}
+ #activity-state,#insights p,.week-help,#week-note{font-size:13px;line-height:1.5}
+ #account-dialog #account-form .actions{display:flex;flex-direction:column-reverse;gap:4px;margin-top:19px}
+ #account-form .actions button{width:100%;min-height:43px;font-size:14px}
+ #account-form #auth-submit{min-height:46px}
+ #account-dialog #auth-status{margin:8px 0 0;font-size:13px;line-height:1.5;text-align:center}
+ #account-dialog:has(#account-form:not([hidden])){padding-bottom:14px}
+ #account-button:has(#account-name:not(:empty)){max-width:142px}
+}
+
+
+@media(max-width:620px){
+ dialog{max-height:calc(var(--usable-height,100dvh) - 18px)}
+ #editor[open]{
+  --sheet-pad:clamp(16px,5vw,22px);
+  display:flex;flex-direction:column;position:fixed;inset:auto 0 var(--keyboard-space,0px);
+  width:100%;max-width:100%;padding:0;margin:0;max-height:calc(var(--usable-height,100dvh) - 10px);
+  border-radius:25px 25px 0 0;border:none;overflow:hidden;
+  box-shadow:0 -12px 42px #3c21321c;
+ }
+ #edit{display:flex;flex-direction:column;min-height:0;width:100%}
+ #edit .dialog-head{padding:13px var(--sheet-pad) 5px;flex:none}
+ .dialog-head .close{width:40px;height:40px;flex:none}
+ #edit #created-info{margin:-4px var(--sheet-pad) 12px;line-height:1.38;flex:none}
+ #edit .sheet-fields{overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding:8px;padding:5px var(--sheet-pad) 16px}
+ #edit .sheet-fields>.field{margin-top:0}
+ #edit #edit-error{margin:0 0 10px}
+ #edit .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,.92fr);gap:12px}
+ #edit .pair input{padding-inline:10px}
+ #edit .pair .field{margin-top:13px}
+ #edit .field textarea{min-height:77px;resize:none}
+ #edit .review-fields{padding:13px;margin-top:15px}
+ #recall-details>.field{margin:11px 0}
+ #recall-details .flag{min-height:36px;margin-top:2px;font-size:13.5px}
+ #recall-details .flag input[type=checkbox]{width:20px;height:20px}
+ #edit .actions{
+  margin:0;flex:none;padding:12px var(--sheet-pad) max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff;
+  display:grid;grid-template-columns:1fr 1.55fr;gap:10px
+ }
+ #edit .actions button{font-size:15px;min-height:45px;border-radius:13px}
+ #edit .actions #discard{background:#f8f3f5;color:#775461}
+ :root.keyboard-up nav{visibility:hidden}
+ :root.keyboard-up #edit #created-info{display:none}
+ :root.keyboard-up #edit .dialog-head{padding-block:6px}
+ :root.keyboard-up #edit .actions{padding-block:8px}
+ :root.keyboard-up #edit .sheet-fields{overscroll-behavior:auto}
+ :root.keyboard-up #feedback:not(.in-entry){bottom:calc(var(--keyboard-space) + 9px)}
+ :root.keyboard-up #account-dialog[open]{margin:8px auto auto;top:var(--viewport-y,0px)}
+}
+@media(max-width:374px){
+ #edit .pair{display:block}
+ #edit .pair input{padding-inline:12px}
+ .logo{font-size:19px;gap:4px}
+ .logo svg{width:28px;height:28px}
+ .user{gap:0}
+ #account-button{padding:0 8px;font-size:12px}
+ .legend{padding-inline:8px;gap:3px;font-size:10.5px}
+ .tools .primary{font-size:13px;padding-inline:12px}
+ .tools{gap:4px}
+ .tools button:not(.primary){padding-inline:6px;gap:4px}
+ .tools button:not(.primary) i[data-icon]{display:inline-flex}
+ #capture{padding-inline:10px}
+ #sync-bar{font-size:11px}
+ #agenda #deadlines,#agenda-body{padding:13px 11px}
+ .deadline-bar{gap:4px}
+ .deadline-bar:has(#due-late:not([hidden])) button{font-size:11px;gap:3px;padding-inline:3px}
+ .deadline-bar b{font-size:11px;min-width:17px}
+ #shelves button{font-size:12px}
+ .flagmark{right:2px;top:3px}
+ .flagmark svg{width:8px;height:8px}
+ .day .num{width:23px;height:23px}
+ .taskname,#items .taskname{font-size:15px}
+ .grip,.bin-btn{width:35px}
+ #items .restore-btn{padding-inline:7px;font-size:12px}
+}
+@media(max-width:620px) and (max-height:670px){
+ .bar{min-height:50px;padding-block:4px}
+ .workspace{padding-top:9px;gap:10px}
+ .scene{height:96px}
+ .heading .monthnav{margin-top:5px}
+ .heading h1{font-size:26px}
+ .week{height:31px}
+ #edit #created-info{display:none}
+ #edit .dialog-head{padding-block:8px}
+ #edit .actions{padding-block:9px max(9px,env(safe-area-inset-bottom))}
+}
+
+
+#expand-entry{display:none}
+@media(max-width:620px){
+ #capture-area.condensed{padding-bottom:0;background:white}
+ .condensed #capture{border-radius:18px;padding:8px 12px}
+ .condensed #capture .entry{align-items:center;padding:0;min-height:39px}
+ .condensed #capture .entry>i{margin-top:0}
+ .condensed #capture .entry textarea{font-size:16px}
+ .condensed #expand-entry{display:flex;flex:none;color:var(--rose);width:38px;height:38px;border-radius:13px;background:#fcedf1}
+ .condensed #expand-entry svg{width:19px;height:19px}
+ .condensed .tools,.condensed #sync-bar.passive{display:none}
+ .condensed #sync-bar:not(.passive){margin-block:7px}
+ .condensed #feedback.in-entry:not(:empty){margin-block:4px}
+ #sync-bar:has(button:not([hidden])){padding-bottom:5px}
+ #guest-link,#import-tasks{min-height:36px}
+ #capture-area:not(.condensed) .tools .primary,
+ #editor .primary,#account-dialog .primary,#guest-dialog .primary{background-size:cover,cover;background-repeat:no-repeat}
+ .deadline-bar button:not(#due-late){background-size:cover,cover}
+ #editor .field input[type=date]{height:46px}
+ #agenda .row button.edit-btn,#items .row button.edit-btn{min-height:44px}
+ #day-list .row:last-child,#items .row:last-child{scroll-margin-bottom:22px}
+ #shelf-info{margin-block:10px}
+ #shelves button{min-height:41px;gap:5px}
+ #shelves button b{display:inline;font-size:11px}
+ #items .row:has(.restore-btn){align-items:center}
+ #items .row .restore-btn{margin-top:0;min-height:42px}
+ #account-dialog .primary{border:none}
+}
+@media(max-width:359px){
+ #shelves button{font-size:11.5px;gap:3px}
+ #shelves{gap:1px;padding:3px}
+ #shelves button b{font-size:10px}
+ .deadline-bar:has(#due-late:not([hidden])) button{white-space:normal;gap:3px}
+ #inbox-count{font-size:9.5px}
+ .tools button:not(.primary){gap:4px}
+ .tools button span{max-width:19vw}
+ .legend{letter-spacing:-.01em}
+}
+
 </style>
 </head>
 <body>
@@ -794,7 +1024,7 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
 <main class="workspace">
 <section id="capture-area">
 <form id="capture">
-<div class="entry"><i data-icon="pen"></i><input name="title" aria-label="Новое дело" autocomplete="off" placeholder="Записать дело…" aria-keyshortcuts="N" required><kbd title="Быстрая запись">N</kbd></div>
+<div class="entry"><i data-icon="pen"></i><textarea name="title" aria-label="Новое дело" rows="1" enterkeyhint="done" autocomplete="off" placeholder="Записать дело…" aria-keyshortcuts="N" required></textarea><kbd title="Быстрая запись">N</kbd><button type="button" id="expand-entry" aria-label="Развернуть форму записи"><i data-icon="plus"></i></button></div>
 <div id="entry-hints" aria-live="polite" hidden></div>
 <div class="extras">
 <div id="person-field" hidden><label class="field">С кем был созвон?<input name="person" placeholder="Имя или команда" autocomplete="off" list="contacts"></label></div>
@@ -859,7 +1089,7 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
 <datalist id="contacts"></datalist>
 <dialog id="editor" aria-labelledby="form-title"><form id="edit">
 <div class="dialog-head"><h2 id="form-title">Изменить дело</h2><button class="close" type="button" id="cancel" aria-label="Закрыть"><i data-icon="x"></i></button></div>
-<p id="created-info"></p><p id="edit-error" role="status"></p>
+<p id="created-info"></p><div class="sheet-fields"><p id="edit-error" role="status"></p>
 <label class="field">Что сделать?<textarea name="title" required rows="2" placeholder="Например, согласовать макеты"></textarea></label>
 <div class="pair"><label class="field">С кем был созвон?<input name="person" list="contacts" placeholder="Имя или команда" autocomplete="off"></label>
 <label class="field">Срок<input type="date" name="due" max="9999-12-31"></label>
@@ -869,7 +1099,7 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
 <label class="flag"><input type="checkbox" name="missed_capture">Забыла записать после созвона</label>
 <label class="flag"><input type="checkbox" name="recalled_late">Вспомнила слишком поздно</label></div></div>
 
-<div class="actions"><button type="button" class="quiet" id="discard">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
+</div><div class="actions"><button type="button" class="quiet" id="discard">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
 <dialog id="account-dialog" aria-labelledby="account-heading">
 <div class="dialog-head"><h2 id="account-heading">Вход в планер</h2><button id="account-close" class="close" aria-label="Закрыть окно входа"><i data-icon="x"></i></button></div>
 <form id="account-form">
@@ -909,7 +1139,11 @@ let view='calendar';
 let feedbackTimeout;
 let localWriteFailed=false;
 function dismissNotice(){
-  clearTimeout(feedbackTimeout);$('feedback').replaceChildren();
+  clearTimeout(feedbackTimeout);
+  const notice=$('feedback');notice.replaceChildren();
+  if(notice.classList.contains('in-entry')){
+    notice.classList.remove('in-entry');document.body.append(notice);
+  }
 }
 function announce(message,label,action){
   dismissNotice();
@@ -1224,7 +1458,9 @@ function showEditor(task) {
   }
   updateRecallFields();
   $('editor').showModal();
-  $('edit').elements.title.focus();
+  $('edit').querySelector('.sheet-fields').scrollTop=0;
+  if(!task||!phoneScreen.matches)$('edit').elements.title.focus();
+  else $('cancel').focus({preventScroll:true});
 }
 function isOverdue(task, currentDate) {
   return !task.deleted_at && !task.done && Boolean(task.due) && task.due < currentDate;
@@ -1816,6 +2052,7 @@ for(const btn of document.querySelectorAll('[data-shelf]'))btn.onclick=()=>{
 
 $('search').oninput=renderList;
 function draw(){
+  sizeEntry();
   const tasks=visibleTasks();
   const now=today(),d=parseDay(selected),y=d.getFullYear(),m=d.getMonth(),grid=$('grid');
   const byDate=new Map(),byDeadline=new Map();
@@ -1895,7 +2132,7 @@ function selectDay(iso,scroll=false){
   const active=$('grid').querySelector('.current');
   active.focus({preventScroll:true});
   reveal($('agenda-body'),iso===previous?0:iso>previous?12:-12);
-  if(scroll && matchMedia('(max-width:900px)').matches && $('agenda').getBoundingClientRect().top>innerHeight-235){
+  if(scroll && matchMedia('(max-width:900px)').matches && $('agenda').getBoundingClientRect().top>innerHeight-(phoneScreen.matches?365:235)){
     $('agenda').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
   }
 }
@@ -2098,6 +2335,58 @@ function read(form) {
 // A typed date overrides the calendar suggestion. Manual choices always win.
 const capture=$('capture');
 const quickTitle=capture.elements.title;
+// Keep the action row above the on-screen keyboard and scroll only the fields.
+const phoneScreen=matchMedia('(max-width:620px)');
+function adjustPhoneViewport(){
+  const root=document.documentElement,viewport=window.visualViewport;
+  const typing=document.activeElement?.matches('textarea,input:not([type=checkbox]),select');
+  const keyboard=!!(phoneScreen.matches&&typing&&viewport&&viewport.scale<1.05&&innerHeight-viewport.height>110);
+  root.classList.toggle('keyboard-up',keyboard);
+  if(keyboard){
+    root.style.setProperty('--usable-height',viewport.height+'px');
+    root.style.setProperty('--viewport-y',viewport.offsetTop+'px');
+    root.style.setProperty('--keyboard-space',Math.max(0,innerHeight-viewport.height-viewport.offsetTop)+'px');
+  }else for(const key of ['--usable-height','--viewport-y','--keyboard-space'])root.style.removeProperty(key);
+}
+window.visualViewport?.addEventListener('resize',adjustPhoneViewport);
+window.visualViewport?.addEventListener('scroll',adjustPhoneViewport);
+document.addEventListener('focusin',adjustPhoneViewport);
+document.addEventListener('focusout',()=>requestAnimationFrame(adjustPhoneViewport));
+function fitEntry(){
+  const input=quickTitle;
+  if(!input.clientWidth)return;
+  const old=input.scrollTop;
+  input.style.height='auto';
+  input.style.height=input.scrollHeight+'px';
+  if(old&&input.scrollHeight>input.clientHeight)input.scrollTop=old;
+}
+quickTitle.addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){
+    event.preventDefault();
+    if(!taskBusy)capture.requestSubmit();
+  }
+});
+window.addEventListener('resize',fitEntry);
+document.fonts.ready.then(fitEntry);
+
+
+let entryExpanded=false;
+function sizeEntry(){
+  const short=phoneScreen.matches&&view!=='calendar'&&!entryExpanded&&!quickTitle.value&&
+    !capture.elements.person.value&&!capture.elements.due.value&&
+    $('date-field').hidden&&$('person-field').hidden;
+  $('capture-area').classList.toggle('condensed',short);
+  const normal=['Без входа дела остаются в этом браузере','Дела из аккаунта','Сохранено в аккаунте'];
+  const sync=$('sync-bar');
+  sync.classList.toggle('passive',normal.includes($('sync-label').textContent)&&!sync.querySelector('button:not([hidden])'));
+}
+function openEntry(){
+  entryExpanded=true;sizeEntry();fitEntry();
+}
+quickTitle.addEventListener('focus',openEntry);
+$('expand-entry').onclick=()=>{openEntry();focusCapture();};
+new MutationObserver(sizeEntry).observe($('sync-bar'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+
 const emptyPrompt=quickTitle.placeholder;
 quickTitle.addEventListener('focus',()=>{quickTitle.placeholder='Например, отчёт завтра @Ира';});
 quickTitle.addEventListener('blur',()=>{quickTitle.placeholder=emptyPrompt;});
@@ -2144,10 +2433,11 @@ function draftValues(){
   return {...parsed,due,person,fromText:!!parsed.due,whoFromText:!!parsed.person};
 }
 function resetEntry(){
-  capture.reset();pickedDue='';manualDue=false;manualPerson=false;delete capture.dataset.draftId;
+  entryExpanded=false;capture.reset();pickedDue='';manualDue=false;manualPerson=false;delete capture.dataset.draftId;
   setDetails(null);
 }
 function updateTools(){
+  sizeEntry();fitEntry();
   const info=draftValues();
   const hints=$('entry-hints');hints.replaceChildren();
   function hint(label,remove,explain){
@@ -2218,6 +2508,7 @@ function focusCapture(){
 }
 function goView(next,section='active'){
   stopPicking();finishDrag();
+  entryExpanded=false;
   if(next==='list')shelf=section;
   $('agenda').scrollTop=0;
   if($('feedback').querySelector('button')?.textContent==='Показать')dismissNotice();
@@ -2225,7 +2516,10 @@ function goView(next,section='active'){
   view=next;deadlineFilter=null;$('search').value='';draw();
   reveal($(view==='calendar'?'calendar-view':view==='week'?'week-view':'list-view'));
 }
-for(const tab of document.querySelectorAll('[data-view]'))tab.onclick=()=>goView(tab.dataset.view);
+for(const tab of document.querySelectorAll('[data-view]'))tab.onclick=()=>{
+  goView(tab.dataset.view);
+  if(phoneScreen.matches)window.scrollTo({top:0,behavior:'instant'});
+};
 $('home').onclick=()=>{selected=today();goView('calendar');};
 capture.onsubmit=async e=>{
   e.preventDefault();
@@ -2238,6 +2532,10 @@ capture.onsubmit=async e=>{
   shelf='active';stopPicking();
   if((view==='inbox'&&due)||view==='week')view='calendar';
   resetEntry();draw();savedNotice(saved);
+  if(phoneScreen.matches&&$('guest-link').hidden&&$('import-tasks').hidden&&$('feedback').querySelector('.notice-action')&&$('capture-area').getBoundingClientRect().bottom>50){
+    $('feedback').classList.add('in-entry');
+    $('capture-area').append($('feedback'));
+  }
   reveal(view==='calendar'?$('day-list'):$('items'));
   if(matchMedia('(pointer:coarse)').matches)document.activeElement.blur();
   else capture.elements.title.focus({preventScroll:true});
@@ -2310,8 +2608,9 @@ let registering = false;
 let authBusy = false;
 let initialized = false;
 
+phoneScreen.addEventListener('change',()=>{renderAccount();sizeEntry();fitEntry();});
 function renderAccount() {
-  $('account-name').textContent = account ? 'Мой аккаунт' : 'Войти';
+  $('account-name').textContent = account ? (phoneScreen.matches?'Аккаунт':'Мой аккаунт') : 'Войти';
   $('account-heading').textContent = account ? 'Мой аккаунт' : registering ? 'Создать аккаунт' : 'Вход в планер';
   $('account-info').hidden = !account;
   accountForm.hidden = !!account;
