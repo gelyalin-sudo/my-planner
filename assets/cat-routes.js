@@ -21,22 +21,23 @@ function box(node){
 
 // Coordinates are the cat's paws in the document. This envelope includes the
 // standing portrait, raised tail, contact shadow and a little clear space.
-function clearArea(world,left,right,top,bottom){
-  const {size}=world;
-  left-=size*.5+4;right+=size*.5+4;top-=size*.68+4;bottom+=5;
+function clearArea(world,left,right,top,bottom,size=world.size){
+  const pad=Math.min(4,size*.035);
+  left-=size*.5+pad;right+=size*.5+pad;top-=size*.68+pad;bottom+=pad+1;
   return left>=0 && right<=world.width && top>=0 &&
     !world.blocks.some(b=>left<b.right && right>b.left && top<b.bottom && bottom>b.top);
 }
-const fits=(w,p)=>clearArea(w,p.x,p.x,p.y,p.y);
+const fits=(w,p)=>clearArea(w,p.x,p.x,p.y,p.y,p.size);
 function onPath(a,b,lift,t){
-  return {x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)-4*lift*t*(1-t)};
+  return {x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)-4*lift*t*(1-t),size:mix(a.size,b.size,t)};
 }
 function passage(w,a,b){
   const dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y);
   if(dy>2 && (dy>w.size*.9 || dx>w.size*1.65))return null;
   const openFloor=a.id==='open-floor'||b.id==='open-floor';
   const gentle=dy<=2 || (openFloor && dy<=Math.min(w.size*.32,dx*.7));
-  const lifts=gentle?[0]:[w.size*.12,w.size*.055];
+  const gridPath=a.id==='dates'||b.id==='dates'||a.id==='grid-entry'||b.id==='grid-entry';
+  const lifts=gentle||gridPath?[0]:[w.size*.12,w.size*.055];
   for(const lift of lifts)if(arcClear(w,a,b,lift))return {lift};
   return null;
 }
@@ -50,7 +51,7 @@ function openFloor(w){
   const rows=new Set();
   for(let y=Math.ceil(top/spacing)*spacing;y<=bottom;y+=spacing)rows.add(Math.round(y));
   // Some laptop layouts leave a short but very wide strip above the form.
-  for(const n of w.nodes)for(const offset of [-12,0,12])rows.add(Math.round(n.y+offset));
+  for(const n of w.nodes.filter(p=>p.id!=='dates'&&p.id!=='grid-entry'))for(const offset of [-12,0,12])rows.add(Math.round(n.y+offset));
   for(const y of rows){
     if(y<top || y>bottom)continue;
     const blocks=w.blocks.filter(b=>y+5>b.top && y-height<b.bottom).sort((a,b)=>a.left-b.left);
@@ -60,7 +61,7 @@ function openFloor(w){
       const count=Math.max(1,Math.ceil((right-left)/(w.size*.72)));
       for(let i=0;i<count;i++){
         const x=mix(left,right,(i+.5)/count);
-        w.nodes.push({x,y,id:'open-floor',links:[]});
+        w.nodes.push({x,y,id:'open-floor',size:w.size,links:[]});
       }
     };
     for(const b of blocks){
@@ -70,7 +71,83 @@ function openFloor(w){
     fill(w.width-half);
   }
 }
-const obstacles='#home,header .user,nav,#capture-area,.heading,#fur-toggle,.week,#grid-wrap,.legend,#agenda,#list-view,#week-view,#feedback,#move-bar';
+// Measure the ink of plain dates and protect the entire background of badges.
+function addCalendar(w){
+  const grid=$('#grid'),scene=box($('.scene')),week=box($('.week')),days=[...grid.children];
+  if(!days.length)return;
+  const bounds=box(grid),cell=box(days[0]),cw=cell.right-cell.left,ch=cell.bottom-cell.top;
+  w.cellWidth=cw;
+  const range=document.createRange();
+  for(const node of document.querySelectorAll('.week span,#grid .num,#grid .chip,#grid .flagmark,#grid .extra,#grid .dots b')){
+    if(!visible(node)||!node.offsetWidth)continue;
+    let r;
+    if(node.matches('.week span,.day:not(.today) .num')){
+      range.selectNodeContents(node);r=box(range);
+    }else r=box(node);
+    if(r.right>r.left&&r.bottom>r.top)w.blocks.push(r);
+  }
+  function add(id,x,y,preferred,minimum){
+    for(let size=preferred;size>=minimum;size=Math.floor(size*.86)){
+      const p={id,x,y,size,links:[]};
+      if(fits(w,p)){w.nodes.push(p);return p;}
+    }
+  }
+  const heading=box($('.heading')),right=scene.right-5;
+  const x=clamp((heading.right+right)/2,scene.left+(scene.right-scene.left)*.55,right-20);
+  const toggle=$('#fur-toggle');
+  const floor=visible(toggle)?Math.min(scene.bottom-6,box(toggle).top-6):scene.bottom-8;
+  // Try both sides of the fur control. Wide screens have room for a
+  // full-size portrait in the middle without reserving the control's height.
+  const greetingSpots=[];
+  for(const y of new Set([scene.bottom-8,floor])){
+    const p=add('welcome',x,y,Math.min(w.size,(right-x)*2-4,(y-scene.top-2)/.68),36);
+    if(p)greetingSpots.push(p);
+  }
+  w.welcome=greetingSpots.sort((a,b)=>b.size-a.size)[0];
+
+  if(!w.wide){
+    const gap=scene.top-w.form.bottom;
+    const size=Math.min(w.size,(gap-14)/.69);
+    if(size>=32){
+      for(const f of [.22,.5,.78]){
+        const outside=scene.left+(scene.right-scene.left)*f;
+        add('desk',outside,scene.top-7,size,32);
+      }
+      add('grid-entry',x,scene.top+10,Math.min(size,75),26);
+    }
+  }
+
+  // The cat keeps its usual scale on the planner. Approach points at the
+  // weekdays let it get gradually smaller on the way into the date cells.
+  const small=Math.max(14,Math.min(46,cw*.35,ch*.58));
+  const lane=Math.min(30,cw*.30,ch*.38);
+  for(let col=0;col<7;col++)for(const fraction of [.12,.5,.88]){
+    const x=bounds.left+(col+fraction)*cw;
+    // Small entrance points keep the passage between weekday labels
+    // connected even when the title or pause button narrows one side.
+    for(const y of [floor-8,scene.bottom-20,week.top+6,week.bottom-4,bounds.top+ch*.55]){
+      add('grid-entry',x,y,lane,lane*.8);
+    }
+    add('grid-entry',x,scene.bottom-9,Math.min(w.size,cw*1.15),small*.7);
+    add('grid-entry',x,(week.top+week.bottom)*.5+4,small,small*.55);
+    add('grid-entry',x,bounds.top+3,small,small*.55);
+  }
+  for(const day of days){
+    const r=box(day);
+    // Cell seams remain open on a phone even when both neighboring days
+    // contain a number and a status marker.
+    add('dates',r.left+1,r.top+ch*.38,lane,lane*.75);
+    add('dates',r.left+1,r.bottom-2,lane,lane*.75);
+    for(const f of [.12,.88]){
+      const x=r.left+cw*f;
+      add('dates',x,r.top+ch*.32,small,small*.55);
+      add('dates',x,r.bottom-3,small,small*.55);
+    }
+    add('dates',r.left+cw*.5,r.bottom-4,Math.min(w.size,cw*1.22,ch*1.25),small*.7);
+  }
+}
+
+const obstacles='#home,header .user,nav,#capture-area,.heading,#fur-toggle,.legend,#deadlines,#agenda-body > *,#list-view > *,#week-view > *,#feedback,#move-bar';
 function measure(){
   const panel=['#calendar-view','#list-view','#week-view'].map(s=>$(s)).find(visible);
   if(!panel)return null;
@@ -81,12 +158,13 @@ function measure(){
   const w={panel,size,width:document.documentElement.clientWidth,nodes:[],blocks:[...document.querySelectorAll(obstacles)].filter(visible).map(box).filter(b=>b.right>b.left&&b.bottom>b.top)};
   const scene=box($('.scene'));
   w.form=form;w.card=card;w.wide=wide;
+  if(panel.id==='calendar-view')addCalendar(w);
   function platform(id,left,right,y){
     const room=right-left;
     if(room<=0)return;
     const count=Math.max(1,Math.ceil(room/(size*.48)));
     for(let i=0;i<=count;i++){
-      const p={x:mix(left,right,i/count),y,id,links:[]};
+      const p={x:mix(left,right,i/count),y,id,size,links:[]};
       if(fits(w,p))w.nodes.push(p);
     }
   }
@@ -113,6 +191,7 @@ function measure(){
     for(let j=i+1;j<w.nodes.length;j++){
       const a=w.nodes[i],b=w.nodes[j];
       const gap=Math.hypot(a.x-b.x,a.y-b.y);
+      if((a.id==='dates'||a.id==='grid-entry')&&(b.id==='dates'||b.id==='grid-entry')&&gap>w.cellWidth*1.5)continue;
       if(gap<2 || ((a.id==='open-floor'||b.id==='open-floor')&&gap>size*1.9))continue;
       const path=passage(w,a,b);
       if(path){a.links.push({to:b,...path});b.links.push({to:a,...path});}
@@ -125,14 +204,15 @@ const activities=[
   [['sit',.8],['wash',4],['sit',.7]], [['stretch',1.2],['loaf',5]],
   [['side',1.2],['sleep',6]], [['sit',1.1],['loaf',3.6]], [['side',1.4],['roll',2.3],['side',1]]
 ];
+let firstTrip=null, greeted=false;
 let world,position,place='',direction=1,stride=0,clock=0,queue=[],active=null;
 let dirty=true,raf=0,lastTime=null,ready=false,firstRest=true,lastActivity=null;
 const recentStops=[];
 function startAt(p){
-  position={x:p.x,y:p.y};place=p.id;queue=[];active=null;firstRest=true;recentStops.length=0;
+  position={x:p.x,y:p.y,size:p.size,id:p.id};place=p.id;queue=[];active=null;firstRest=true;recentStops.length=0;
 }
 function rest(){
-  const sequence=firstRest?[['sit',1.4]]:pick(activities.filter(a=>a!==lastActivity));
+  const sequence=firstRest?[['sit',place==='welcome'?3.6:1.4]]:pick(activities.filter(a=>a!==lastActivity));
   firstRest=false;lastActivity=sequence;
   for(const [pose,time] of sequence)queue.push({kind:'rest',pose,time:time*(.85+Math.random()*.55)});
 }
@@ -150,12 +230,17 @@ function planWalk(){
     }
   }
   const far=frontier.filter(p=>p.y>=scrollY+world.size*.68 && p.y<=scrollY+innerHeight-5 &&
-    Math.hypot(p.x-position.x,p.y-position.y)>world.size*.22);
+    Math.hypot(p.x-position.x,p.y-position.y)>Math.min(p.size,position.size)*.22);
   const other=far.filter(p=>p.id!==place);
   if(!far.length){rest();return;}
   const locations=[...new Set(other.map(p=>p.id))];
-  const id=locations.length?pick(locations):null;
-  const options=other.length?other.filter(p=>p.id===id):far;
+  const enter=firstTrip==='enter' && locations.includes('dates');
+  const id=enter?'dates':locations.length?pick(locations):null;
+  const outside=firstTrip==='leave'?far.filter(p=>p.x<world.card.left||p.x>world.card.right||
+    p.y<world.card.top||p.y>world.card.bottom):[];
+  const options=outside.length?outside:other.length?other.filter(p=>p.id===id):far;
+  if(enter)firstTrip='leave';
+  else if(outside.length)firstTrip=null;
   const unvisited=options.filter(p=>recentStops.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>world.size*.5));
   let node=pick(unvisited.length?unvisited:options);
   const legs=[];
@@ -165,7 +250,7 @@ function planWalk(){
     const distance=Math.hypot(node.x-source.x,node.y-source.y);
     if(distance>1){
       const kind=lift?'jump':'walk';
-      legs.unshift({kind,to:node,lift,time:lift ? .65+distance/540 : .24+distance/(world.size*.57)});
+      legs.unshift({kind,to:node,lift,time:lift ? .65+distance/540 : .24+distance/Math.max(41,(node.size+source.size)*.285)});
     }
     node=from;
   }
@@ -184,7 +269,7 @@ function planWalk(){
   const end=legs.at(-1)?.to;
   if(end?.id==='open-floor'){
     for(let i=0;i<8;i++){
-      const to={x:end.x+(Math.random()-.5)*world.size*.95,y:end.y+(Math.random()-.5)*world.size*.36,id:end.id};
+      const to={x:end.x+(Math.random()-.5)*world.size*.95,y:end.y+(Math.random()-.5)*world.size*.36,id:end.id,size:end.size};
       const distance=Math.hypot(to.x-end.x,to.y-end.y);
       if(distance<world.size*.12 || to.y>scrollY+innerHeight-5 || to.y<scrollY+world.size*.68 ||
          !arcClear(world,end,to,0))continue;
@@ -238,13 +323,16 @@ function refresh(){
     const dy=world[anchor][edge]-old[anchor][edge];
     const dx=world[anchor].left-old[anchor].left;
     if(dx||dy){
-      position={x:position.x+dx,y:position.y+dy};active=null;queue=[];
+      position={...position,x:position.x+dx,y:position.y+dy};active=null;queue=[];
     }
   }
   const newLayout=!old||old.panel!==world.panel||old.width!==world.width;
-  const onScreen=p=>p.y>scrollY+12 && p.y-world.size*.68<scrollY+innerHeight-12;
+  const onScreen=p=>p.y>scrollY+12 && p.y-p.size*.68<scrollY+innerHeight-12;
   const inView=world.nodes.filter(onScreen);
-  if(!position || !fits(world,position) || (!onScreen(position)&&inView.length)){
+  if(!greeted && world.welcome && onScreen(world.welcome)){
+    greeted=true;firstTrip='enter';startAt(world.welcome);rest();return;
+  }
+  if(!position || (old && old.panel!==world.panel) || !fits(world,position) || (!onScreen(position)&&inView.length)){
     // A transient notice can cover the current position. Wait there until the
     // notice clears. A permanent layout change needs a valid spot to resume.
     if(position && !newLayout && !fits(world,position) && $('#feedback').textContent.trim() &&
@@ -261,7 +349,7 @@ function refresh(){
   let prev=position;
   for(const leg of [active,...queue].filter(s=>s?.to)){
     const next=leg.free?leg.to:world.nodes.find(n=>n.id===leg.to.id && Math.abs(n.x-leg.to.x)<.5 && Math.abs(n.y-leg.to.y)<.5);
-    if(!next || !arcClear(world,leg===active?leg.from:prev,next,leg.lift)){
+    if(!next || Math.abs(next.size-leg.to.size)>1 || !arcClear(world,leg===active?leg.from:prev,next,leg.lift)){
       active=null;queue=[];break;
     }
     prev=next;
@@ -271,11 +359,11 @@ function arcClear(w,a,b,lift){
   // Validate the originally selected arc, including its apex, when an
   // obstacle has moved. A lower alternative is only used by a fresh plan.
 
-  const count=Math.max(1,Math.ceil((Math.abs(b.x-a.x)+Math.abs(b.y-a.y)+lift*2)/24));
+  const count=Math.max(1,Math.ceil((Math.abs(b.x-a.x)+Math.abs(b.y-a.y)+Math.abs(a.size-b.size)+lift*2)/16));
   let prev=a;
   for(let i=1;i<=count;i++){
     const p=onPath(a,b,lift,i/count);
-    if(!clearArea(w,Math.min(p.x,prev.x),Math.max(p.x,prev.x),Math.min(p.y,prev.y)-lift/count**2,Math.max(p.y,prev.y)))return false;
+    if(!clearArea(w,Math.min(p.x,prev.x),Math.max(p.x,prev.x),Math.min(p.y,prev.y)-lift/count**2,Math.max(p.y,prev.y),Math.max(p.size,prev.size)))return false;
     prev=p;
   }
   return true;
@@ -295,7 +383,7 @@ function busy(){
     !$('#move-bar').hidden||(performance.now()<writingUntil && document.activeElement?.matches(textField));
 }
 function paint(pose,time,pivot=18,shadow=1){
-  const {size}=world,scale=devicePixelRatio||1;
+  const size=position.size,scale=devicePixelRatio||1;
   const w=Math.ceil(size+4),h=Math.ceil(size*.69+7);
   if(canvas.width!==Math.ceil(w*scale)||canvas.height!==Math.ceil(h*scale)){
     canvas.width=Math.ceil(w*scale);canvas.height=Math.ceil(h*scale);
@@ -327,9 +415,9 @@ function frame(now){
   if(active.to){
     const next=onPath(active.from,active.to,active.lift,ease(t));
     if(!fits(world,next)){queue=[];active=null;dirty=true;raf=requestAnimationFrame(frame);return;}
-    if(active.kind==='walk')stride+=Math.hypot(next.x-position.x,next.y-position.y)/world.size*12;
+    if(active.kind==='walk')stride+=Math.hypot(next.x-position.x,next.y-position.y)/((position.size+next.size)/2)*12;
     position=next;
-    if(t===1)place=active.to.id;
+    if(t===1){place=active.to.id;position.id=place;}
     if(active.kind==='jump')paint('pivot',active.elapsed,17.1+.8*Math.sin(Math.PI*t),1-Math.sin(Math.PI*t));
     else paint('walk',active.elapsed);
   }else if(active.kind==='stand'){
