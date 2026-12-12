@@ -1,4 +1,4 @@
-import {drawCat} from './cat-drawing.js';
+import {drawCat,catReady} from './cat-photo.js';
 
 const el = id => document.getElementById(id);
 const rect = node => node.getBoundingClientRect();
@@ -72,6 +72,7 @@ const actions = [
   [['side',1.3],['roll',3.2],['side',1.2]]
 ];
 let actionIndex=0, elapsed=0, walkPhase=0, clock=0, stage='appear',kind='desk';
+let artworkReady=false, poseTime=0;
 let current=null,dirty=true,raf=0,previous=0,wasBusy=false,lastPoint=null,turn=-1;
 function begin(next){
   kind=next;elapsed=0;stage='appear';lastPoint=null;dirty=true;
@@ -105,7 +106,7 @@ function paint(p, posture, from, blend, walking) {
   ctx.translate(-left,-top);
   if(kind==='header'){ctx.clip(current.cardMask);ctx.clip(roundRect(current.mask,0));}
   ctx.save();ctx.translate(p.x-p.size/2,p.y-p.size*94/150);ctx.scale(p.size/150,p.size/150);
-  drawCat(ctx,{posture,from,blend,walking,clock,stride:walkPhase,turn});ctx.restore();
+  drawCat(ctx,{posture,from,blend,walking,clock,poseTime,stride:walkPhase,turn,still:reduce.matches});ctx.restore();
   ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';
   ctx.fill(current.sourceMask);
   if(kind==='desk'&&!current.returns)ctx.fill(current.cardMask);
@@ -164,7 +165,13 @@ function frame(now){
       if(time<length)break;
       time-=length;from=name;
     }
-    if(elapsed>=sequence.reduce((sum,entry)=>sum+entry[1],0))advance('leave');
+    poseTime=time;
+    if(elapsed>=sequence.reduce((sum,entry)=>sum+entry[1],0))advance('stand');
+  }else if(stage==='stand'){
+    p=a.rest;walking=false;turn=a.heading;
+    pose=turn===a.leaving?'rise':'turn';
+    poseTime=elapsed;
+    if(elapsed >= (pose==='turn'? .87 : .29))advance('leave');
   }else if(stage==='leave'){
     const duration=clamp(Math.hypot(a.end.x-a.rest.x,a.end.y-a.rest.y)/65,1.6,4.8);
     const t=smooth(clamp(elapsed/duration,0,1));
@@ -187,7 +194,7 @@ function frame(now){
   paint(p,pose,from,blend,walking);
   if(!reduce.matches)raf=requestAnimationFrame(frame);
 }
-function wake(){dirty=true;if(!raf)raf=requestAnimationFrame(frame);}
+function wake(){dirty=true;if(artworkReady&&!raf)raf=requestAnimationFrame(frame);}
 const observer=new ResizeObserver(wake);
 for(const node of [capture,save,scene,el('calendar-view'),el('list-view'),el('week-view'),document.querySelector('.heading'),el('sync-bar')])observer.observe(node);
 const changes=new MutationObserver(entries=>{
@@ -200,4 +207,5 @@ for(const event of ['focusin','focusout','visibilitychange'])document.addEventLi
 window.addEventListener('scroll',wake,{capture:true,passive:true});
 window.addEventListener('resize',wake);
 reduce.addEventListener('change',()=>{begin('desk');wake();});
-document.fonts.ready.then(wake);wake();
+document.fonts.ready.then(wake);
+catReady.then(()=>{artworkReady=true;wake();});
