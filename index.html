@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f6f5">
+<meta name="theme-color" content="#eeece5">
 <title>Pinknotes — личный планер</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc6d9'/%3E%3Cpath d='M6 16l7 6L26 9' fill='none' stroke='%23882d51' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -1005,6 +1005,176 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
  .legend{letter-spacing:-.01em}
 }
 
+/* Warm paper, graphite controls and a single textile bookmark. */
+:root {
+  --desk: #eeece5;
+  --surface: #fffefa;
+  --ink: #252520;
+  --muted: #66645d;
+  --line: #dedbd2;
+  --rose: #873951;
+  --tint: #f8e7eb;
+  --green: #45694e;
+  --late: #a23230;
+  --field-surface: #faf9f5;
+  --field-border: #d9d6ce;
+  --ring: 0 0 0 3px #b378881f;
+  --shadow: none;
+  background: var(--desk);
+}
+body, .top { background: var(--desk) }
+.top { border-color: var(--line) }
+.logo, nav button, #account-button { color: var(--ink) }
+.logo { font-weight: 600; letter-spacing: -.055em }
+.logo svg { width: 29px; height: 29px }
+h1, h2, h3, .dialog-head h2, #guest-heading { font-weight: 550 }
+nav button:after { display: none }
+nav button[aria-pressed=true], #shelves button[aria-pressed=true] {
+  background: var(--ink); color: white; box-shadow: none;
+}
+#shelves button[aria-pressed=true] b { color: #f3e5e7 }
+#inbox-count { color: var(--ink); background: #e8d3d8; box-shadow: none }
+@media(min-width:621px) {
+  nav { align-self: center; width: auto; height: auto; padding: 4px; gap: 2px; border-radius: 30px; background: var(--surface) }
+  nav button { min-height: 36px; padding: 0 13px; border-radius: 24px }
+}
+@media(min-width:621px) and (max-width:900px) { nav { margin: 5px auto 9px } }
+.paper, #capture-area, #capture, #capture-area.condensed { border-color: transparent; box-shadow: none }
+#capture-area, #capture-area.condensed { background: var(--surface); border-radius: 18px }
+#capture { border-radius: 18px; background: var(--surface); margin: 0 }
+#capture:focus-within { border-color: #ad8991; box-shadow: none }
+.entry, #sync-bar, .grip, .bin-btn, #move-tip i { color: var(--muted) }
+.entry textarea::placeholder, .search input::placeholder { color: #716f68 }
+.tools { border-color: #e7e5de }
+.tools button:not(.primary), #week-view .monthnav button, .presets button,
+#edit .actions #discard, .dialog-head .close, .condensed #expand-entry {
+  background: #f1f0eb; color: var(--ink); box-shadow: none;
+}
+.tools button.filled, .tools button[aria-expanded=true], .hint { background: var(--tint); color: var(--rose) }
+#account-button, #day-add, .heading .monthnav button {
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; border-radius: 24px;
+}
+#day-add { border-radius: 50%; background: var(--ink); color: white; border: none }
+button.primary, button.primary:hover, #auth-submit {
+  background: var(--ink); color: white; border: none; text-shadow: none; box-shadow: none; border-radius: 22px;
+}
+button.primary:hover { background: #393932 }
+#trim-save { opacity: .3 }
+.heading .monthnav { background: transparent; border: none; padding: 0; box-shadow: none; gap: 6px; backdrop-filter: none; -webkit-backdrop-filter: none }
+.scene { height: 116px; background: var(--desk); }
+.scene:after { display: none }
+.heading { margin-left: 0 }
+.heading h1 { color: var(--ink); text-shadow: none; letter-spacing: -.057em; font-weight: 510; font-size: clamp(34px,3.2vw,46px) }
+#year { color: var(--muted); font-weight: 390; font-size: .55em }
+.heading .monthnav { margin-top: 9px }
+.heading .monthnav button:hover { color: var(--ink); background: #f8f7f2; box-shadow: none }
+.fur-tab {
+  position: absolute; inset: 0 7px auto auto; width: clamp(68px,9vw,112px); height: 91%;
+  border-radius: 0 0 9px 9px; background: #edc5cb var(--plush) center / cover;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);
+}
+#fur-toggle { top: 12px; right: calc(7px + clamp(34px,4.5vw,56px)); bottom: auto; transform: translateX(50%);
+  background: #fffaf4e6; color: var(--ink); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: none }
+#fur-toggle:active { transform: translateX(50%) scale(.97) }
+#calendar-view, #agenda, #list-view { background: transparent; border: 0; box-shadow: none; border-radius: 0 }
+.week, .legend { background: transparent; color: var(--muted) }
+.week span:nth-last-child(-n+2) { color: #834958 }
+#grid { gap: 2px; background: var(--desk) }
+#grid .day { background: var(--surface); color: var(--ink); border: 0; border-radius: 9px; box-shadow: none }
+#grid .day.out { color: #78766e; background: #f4f2ec }
+#grid .day:hover { background: #f7efe9 }
+#grid .day.current { background: #e7e4dc; box-shadow: inset 0 0 0 1.5px var(--ink) }
+#grid .day.today .num { background: var(--ink); color: white; box-shadow: none }
+#grid .day.drop-on { background: #f7dce4; box-shadow: inset 0 0 0 2px var(--rose) }
+#trim-grid { opacity: .2 }
+#trim-crest { opacity: .35 }
+.legend { border: 0; padding-inline: 3px }
+.open { --color: #965068; --bg: #f5e6ea; color: #783d51 }
+.done { --color: #547256; --bg: #e9eee5; color: #405b42 }
+.late, .overdue { --color: var(--late); --bg: #f7ded8; color: var(--late) }
+#agenda #deadlines, #agenda:not(.summary-only) #deadlines { background: var(--desk); border-color: var(--line) }
+#agenda #deadlines { padding: 12px 0 17px }
+#agenda-body { padding: 17px 0 }
+#deadlines h2 { font-size: 15px; color: var(--muted); font-weight: 500 }
+.deadline-bar button:not(#due-late), #due-today:not([aria-pressed=true]), #due-tomorrow:not([aria-pressed=true]) {
+  background: var(--surface); color: var(--ink); border: 1px solid transparent; box-shadow: none;
+}
+#due-late { background: #f8e5df; color: var(--late); border-color: #e6c6bd }
+.deadline-bar button[aria-pressed=true]:not(#due-late), #due-late[aria-pressed=true] { background: var(--ink); color: white; box-shadow: none }
+.deadline-bar b { color: inherit; background: #80796c13 }
+.deadline-bar button[aria-pressed=true] b { background: #ffffff24 }
+.deadline-bar button:disabled:not(#due-late) { background: #e5e3dc; border-color: transparent; color: #716f66 }
+#agenda .row, #items .row, .week-group .row { background: var(--surface); border: none; border-radius: 15px; margin: 0 0 6px; padding: 14px 12px }
+.row.overdue .taskname { color: var(--late) }
+.row input { border-color: #b6b4aa }
+.row.overdue input { border-color: #ca9285 }
+.edit-btn, .taskname, #items .taskname { font-weight: 500 }
+.status { border-radius: 20px; padding: 2px 8px }
+.today-label { --bg: #f4e5d5; color: #7b4b24 }
+.tomorrow-label { background: #eae9e1; color: #57584e }
+#move-tip { border: 0; margin: 0; padding-block: 8px }
+.empty { text-align: left; border: 1px dashed #c5c1b6; border-radius: 14px; padding: 15px }
+.empty strong { display: inline; color: var(--muted); font-weight: 440; font-size: 14px }
+.empty button { margin-left: 6px }
+#list-view { padding: 8px 0 }
+.search { background: var(--surface); border: 1px solid transparent }
+#shelves { background: #e3e1d9 }
+#shelves button { color: #54534b }
+#items.has-deadlines { --date-column: 51px }
+#items.has-deadlines .row {
+  isolation: isolate; background: transparent; padding-left: calc(var(--date-column) + 12px); min-height: 66px;
+}
+#items.has-deadlines .row::before {
+  content: ""; position: absolute; inset: 0 0 0 var(--date-column); z-index: -1;
+  border-radius: 15px; background: var(--surface); pointer-events: none;
+}
+.deadline-date { position: absolute; top: 13px; left: 1px; width: calc(var(--date-column) - 6px); line-height: 1.2;
+  font-size: 18px; font-weight: 520; font-variant-numeric: tabular-nums; color: var(--ink) }
+.deadline-date small { display: block; font-size: 11px; font-weight: 430; color: var(--muted) }
+.overdue .deadline-date { color: var(--late) }
+#deadline-column-title { margin: 8px 0 5px 1px; color: var(--muted); font-size: 11px }
+#week-view { background: var(--surface) }
+.impact, #edit .review-fields { background: #f3f2ec; border-color: #e6e4db }
+.field { color: #49483f }
+#week-view .monthnav button, .week-group summary span { background: #efeee7; color: var(--ink) }
+#edit .actions .primary { border-radius: 22px }
+dialog::backdrop { background: #25251f48; backdrop-filter: none }
+#edit .actions { background: var(--surface) }
+@media(max-width:620px) {
+  :root { --phone-nav: calc(72px + env(safe-area-inset-bottom,0px)) }
+  .top { border-color: transparent }
+  .bar { min-height: 50px }
+  nav {
+    bottom: max(8px,env(safe-area-inset-bottom)); left: max(9px,env(safe-area-inset-left)); right: max(9px,env(safe-area-inset-right));
+    width: auto; height: 58px; padding: 4px; border: 1px solid #dedbd2; border-radius: 29px; background: var(--surface);
+    box-shadow: 0 3px 12px #24221c16; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  nav button { border-radius: 24px; color: var(--muted) }
+  nav button[aria-pressed=true] { background: var(--ink); color: white }
+  #inbox-count { box-shadow: none; top: 0 }
+  .workspace { gap: 11px }
+  #calendar-view .scene { height: 96px }
+  #calendar-view .heading { margin-left: 2px }
+  .heading h1 { font-size: 30px }
+  #grid { grid-auto-rows: clamp(44px,11.8vw,54px) }
+  #agenda #deadlines { padding-top: 2px }
+  #agenda-body { padding: 15px 0 0 }
+  .tools .primary, .tools button:not(.primary) { border-radius: 22px }
+  .legend { padding-block: 10px }
+  #items.has-deadlines { --date-column: 38px }
+  #items.has-deadlines .row { padding-left: calc(var(--date-column) + 9px) }
+}
+/* Keep the texture available to touch beside its motion control. */
+.scene { --bookmark-width: clamp(68px,9vw,112px) }
+.fur-tab { width: var(--bookmark-width) }
+#fur-toggle {
+  top: 2px; right: calc(7px + var(--bookmark-width) - 38px); width: 36px; height: 36px;
+  background: transparent; transform: none; isolation: isolate;
+}
+#fur-toggle:before { content: ""; position: absolute; z-index: -1; inset: 5px; border-radius: 50%; background: #fffaf4db }
+#fur-toggle svg { width: 12px; height: 12px }
+#fur-toggle:active { transform: scale(.97) }
+
 </style>
 </head>
 <body>
@@ -1036,12 +1206,12 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
 </section>
 <section id="calendar-view" class="paper">
 <div class="scene">
-<canvas id="plush" aria-hidden="true"></canvas>
+<div class="fur-tab" aria-hidden="true"><canvas id="plush"></canvas></div>
 <button id="fur-toggle" type="button" aria-pressed="true" aria-label="Анимация меха" title="Остановить анимацию" hidden>
 <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M5 4h3.5v12H5zm6.5 0H15v12h-3.5z"/><path class="play" d="M6 3.5 16 10 6 16.5z"/></svg></button>
 
 <div class="heading"><h1><span id="month"></span> <span id="year"></span></h1>
-<div class="monthnav"><canvas class="trim-control" id="trim-nav" aria-hidden="true"></canvas><button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button><button id="now">Сегодня</button><button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button></div></div>
+<div class="monthnav"><button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button><button id="now">Сегодня</button><button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button></div></div>
 </div>
 <div class="week" aria-hidden="true"><canvas id="trim-crest"></canvas><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
 <div id="grid-wrap"><div id="grid"></div><canvas id="trim-grid" aria-hidden="true"></canvas></div>
@@ -1059,7 +1229,7 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
 <button data-shelf="active"><i data-icon="list"></i>В работе <b></b></button>
 <button data-shelf="archive"><i data-icon="archive"></i>Архив <b></b></button>
 <button data-shelf="trash"><i data-icon="bin"></i>Корзина <b></b></button>
-</div><p id="shelf-info"></p><div id="items"></div></section>
+</div><p id="shelf-info"></p><p id="deadline-column-title" hidden>Срок</p><div id="items"></div></section>
 <section id="week-view" class="paper wide" hidden><div class="report-heading"><h1>Итоги недели</h1><div class="monthnav">
 <button id="week-prev" aria-label="Предыдущая неделя"><i data-icon="left"></i></button><span id="week-range"></span><button id="week-next" aria-label="Следующая неделя"><i data-icon="right"></i></button></div></div>
 <div id="week-totals"><span><strong id="week-total">0</strong>Записано</span><span><strong id="week-done">0</strong>Выполнено</span><span><strong id="week-open">0</strong>Осталось</span></div>
@@ -1545,7 +1715,8 @@ function mountTrim(node,kind){
   }
   function border(){
     const b={inks:[[],[],[],[]],tufts:[],bold:true,rect:[0,0,width,height]};
-    const radius=kind==='cream'?14:11,rx=width/2-6-radius,ry=height/2-6-radius;
+    const radius=Math.max(0, Math.min(width, height) / 2 - 6);
+    const rx=width / 2 - 6 - radius, ry=height / 2 - 6 - radius;
     bands.push(b);
     for(const side of [-1,1]){
       for(let i=-rx;i<=rx;i+=1.4)tuft(b,width/2+i,height/2+side*(ry+radius),0,side,4.4,true);
@@ -1620,9 +1791,9 @@ function mountTrim(node,kind){
 
 
 function mountPlush(){
-  const canvas=$('plush'), scene=canvas.parentElement, toggle=$('fur-toggle');
+  const canvas=$('plush'), scene=canvas.closest('.scene'), toggle=$('fur-toggle');
   const trims=[mountTrim($('trim-grid'),'grid'),mountTrim($('trim-crest'),'crest'),
-    mountTrim($('trim-save'),'rose'),mountTrim($('trim-nav'),'cream')];
+    mountTrim($('trim-save'),'rose')];
   let trimTime=0;
   const image=new Image(), motionKey='pinknotes.plush.motion';
   const ctx=canvas.getContext('2d',{alpha:true});
@@ -1803,13 +1974,12 @@ function mountPlush(){
   new ResizeObserver(prepare).observe(canvas);
   document.addEventListener('visibilitychange',sync);
   image.onload=()=>{ready=true;prepare();toggle.hidden=false;sync();};
-  image.src=getComputedStyle(scene).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1]||'';
+  image.src=getComputedStyle(canvas.parentElement).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1]||'';
 }
 if(window.ResizeObserver&&window.IntersectionObserver&&reduced.addEventListener)mountPlush();
 
-const birdArt='<svg viewBox="0 0 150 106" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="76" cy="52" r="46" fill="#fff1f4"/><g stroke="#84415e" stroke-width="1.8"><path d="M21 89q48-9 104 2m-23-4q8-8 14-19m-6 11q-8-5-6-13 9 1 6 13zm2-3q6-10 15-8-1 8-15 8z" fill="#e492ac"/><path d="M55 51Q61 22 81 25q20 2 17 26l9 4-10 3Q87 83 58 75L32 81 43 68 33 68Q49 63 55 51Z" fill="#fff"/><path d="M51 63q13 2 27-10-1 16-21 18m8 6-3 9m16-10-3 10"/><path d="M85 44l.1 0" stroke-width="4"/><path d="M80 51h5" stroke="#f293ad" stroke-width="5"/><path d="M32 32v12m-6-6h12m72-16v9m-5-5h10" stroke="#df7b9b"/></g></svg>';
 function emptyState(container,title,action){
-  const block=el('div','empty');block.innerHTML=birdArt;block.append(el('strong','',title));
+  const block=el('div','empty');block.append(el('strong','',title));
   if(action){const add=el('button','',action);add.onclick=focusCapture;block.append(add);}
   container.append(block);
 }
@@ -1974,6 +2144,19 @@ function list(container,items,empty){
       restore.setAttribute('aria-label','Восстановить: '+task.title);
       restore.onclick=()=>setTrash(task,false);row.append(copy,restore);container.append(row);continue;
     }
+    const dateColumn = container.id === 'items' && container.classList.contains('has-deadlines');
+    if (dateColumn) {
+      const date = task.due ? parseDay(task.due) : null;
+      const stamp = el(date ? 'time' : 'span', 'deadline-date', date ? String(date.getDate()) : '—');
+      if (date) {
+        stamp.dateTime = task.due;
+        const month = date.toLocaleDateString('ru', { month: 'short' }).replace(/\.$/, '');
+        stamp.append(el('small', '', month));
+        if (task.due.slice(0,4) !== now.slice(0,4)) stamp.append(el('small', '', task.due.slice(0,4)));
+      }
+      stamp.setAttribute('aria-label', date ? 'Срок ' + compact(task.due) : 'Без срока');
+      row.append(stamp);
+    }
     const box=el('input');box.type='checkbox';box.checked=task.done;
     box.setAttribute('aria-label',(task.done?'Вернуть в работу: ':'Выполнить: ')+task.title);
     box.onchange=async()=>{
@@ -1992,11 +2175,11 @@ function list(container,items,empty){
     edit.onclick=()=>showEditor(task);
     const meta=el('small');
     if(task.person){const who=el('span','',task.person);who.prepend(glyph('user'));meta.append(who);}
-    if(late) meta.append(el('span','status late','Просрочено · '+compact(task.due)));
+    if(late) meta.append(el('span','status late',dateColumn ? 'Просрочено' : 'Просрочено · '+compact(task.due)));
     else if(!task.done && (task.due===now||task.due===next)){
       const current=task.due===now;
       meta.append(el('span','status due-label '+(current?'open today-label':'tomorrow-label'),current?'Срок сегодня':'Срок завтра'));
-    }else meta.append(el('span','',task.due?'До '+compact(task.due):'Без срока'));
+    }else if (!dateColumn || !task.due) meta.append(el('span','',task.due?'До '+compact(task.due):'Без срока'));
     if(!container.closest('#day-list') || task.created!==selected)meta.append(el('span','written','Записано '+compact(task.created)));
     if(task.recall_source && view==='week')meta.append(el('span','',sources[task.recall_source]));
     edit.append(el('span','taskname',task.title),meta);
@@ -2044,6 +2227,9 @@ function renderList(){
   }
   $('shelf-info').textContent=inbox?'':({active:'',archive:'Сними галочку, чтобы вернуть дело в работу.',trash:'Восстановленные дела вернутся в работу или в архив. Корзина не очищается автоматически.'})[shelf];
   const matches=tasks.filter(t=>(inbox?shelfOf(t)==='active'&&!t.due:shelfOf(t)===shelf)&&[t.title,t.person].some(s=>(s||'').toLocaleLowerCase('ru').includes(q)));
+  const showDates = view === 'list' && shelf === 'active' && matches.some(task => task.due);
+  $('items').classList.toggle('has-deadlines', showDates);
+  $('deadline-column-title').hidden = !showDates;
   list($('items'),matches,q?'Ничего не найдено':inbox?'Нет дел без срока':({active:'Открытых дел нет',archive:'Здесь будут выполненные дела',trash:'Корзина пуста'})[shelf]);
 }
 for(const btn of document.querySelectorAll('[data-shelf]'))btn.onclick=()=>{
