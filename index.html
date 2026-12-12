@@ -1005,7 +1005,7 @@ dialog .primary{min-height:43px;border-radius:13px;padding-inline:22px}
  .legend{letter-spacing:-.01em}
 }
 
-/* Warm paper, graphite controls and a single textile bookmark. */
+/* Paper surfaces and deadline cards around the textile calendar. */
 :root {
   --desk: #eeece5;
   --surface: #fffefa;
@@ -1051,44 +1051,7 @@ nav button[aria-pressed=true], #shelves button[aria-pressed=true] {
   background: #f1f0eb; color: var(--ink); box-shadow: none;
 }
 .tools button.filled, .tools button[aria-expanded=true], .hint { background: var(--tint); color: var(--rose) }
-#account-button, #day-add, .heading .monthnav button {
-  background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; border-radius: 24px;
-}
-#day-add { border-radius: 50%; background: var(--ink); color: white; border: none }
-button.primary, button.primary:hover, #auth-submit {
-  background: var(--ink); color: white; border: none; text-shadow: none; box-shadow: none; border-radius: 22px;
-}
-button.primary:hover { background: #393932 }
-#trim-save { opacity: .3 }
-.heading .monthnav { background: transparent; border: none; padding: 0; box-shadow: none; gap: 6px; backdrop-filter: none; -webkit-backdrop-filter: none }
-.scene { height: 116px; background: var(--desk); }
-.scene:after { display: none }
-.heading { margin-left: 0 }
-.heading h1 { color: var(--ink); text-shadow: none; letter-spacing: -.057em; font-weight: 510; font-size: clamp(34px,3.2vw,46px) }
-#year { color: var(--muted); font-weight: 390; font-size: .55em }
-.heading .monthnav { margin-top: 9px }
-.heading .monthnav button:hover { color: var(--ink); background: #f8f7f2; box-shadow: none }
-.fur-tab {
-  position: absolute; inset: 0 7px auto auto; width: clamp(68px,9vw,112px); height: 91%;
-  border-radius: 0 0 9px 9px; background: #edc5cb var(--plush) center / cover;
-  clip-path: polygon(0 0,100% 0,100% 100%,50% 84%,0 100%);
-}
-#fur-toggle { top: 12px; right: calc(7px + clamp(34px,4.5vw,56px)); bottom: auto; transform: translateX(50%);
-  background: #fffaf4e6; color: var(--ink); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: none }
-#fur-toggle:active { transform: translateX(50%) scale(.97) }
-#calendar-view, #agenda, #list-view { background: transparent; border: 0; box-shadow: none; border-radius: 0 }
-.week, .legend { background: transparent; color: var(--muted) }
-.week span:nth-last-child(-n+2) { color: #834958 }
-#grid { gap: 2px; background: var(--desk) }
-#grid .day { background: var(--surface); color: var(--ink); border: 0; border-radius: 9px; box-shadow: none }
-#grid .day.out { color: #78766e; background: #f4f2ec }
-#grid .day:hover { background: #f7efe9 }
-#grid .day.current { background: #e7e4dc; box-shadow: inset 0 0 0 1.5px var(--ink) }
-#grid .day.today .num { background: var(--ink); color: white; box-shadow: none }
-#grid .day.drop-on { background: #f7dce4; box-shadow: inset 0 0 0 2px var(--rose) }
-#trim-grid { opacity: .2 }
-#trim-crest { opacity: .35 }
-.legend { border: 0; padding-inline: 3px }
+#agenda, #list-view { background: transparent; border: 0; box-shadow: none; border-radius: 0 }
 .open { --color: #965068; --bg: #f5e6ea; color: #783d51 }
 .done { --color: #547256; --bg: #e9eee5; color: #405b42 }
 .late, .overdue { --color: var(--late); --bg: #f7ded8; color: var(--late) }
@@ -1096,14 +1059,6 @@ button.primary:hover { background: #393932 }
 #agenda #deadlines { padding: 12px 0 17px }
 #agenda-body { padding: 17px 0 }
 #deadlines h2 { font-size: 15px; color: var(--muted); font-weight: 500 }
-.deadline-bar button:not(#due-late), #due-today:not([aria-pressed=true]), #due-tomorrow:not([aria-pressed=true]) {
-  background: var(--surface); color: var(--ink); border: 1px solid transparent; box-shadow: none;
-}
-#due-late { background: #f8e5df; color: var(--late); border-color: #e6c6bd }
-.deadline-bar button[aria-pressed=true]:not(#due-late), #due-late[aria-pressed=true] { background: var(--ink); color: white; box-shadow: none }
-.deadline-bar b { color: inherit; background: #80796c13 }
-.deadline-bar button[aria-pressed=true] b { background: #ffffff24 }
-.deadline-bar button:disabled:not(#due-late) { background: #e5e3dc; border-color: transparent; color: #716f66 }
 #agenda .row, #items .row, .week-group .row { background: var(--surface); border: none; border-radius: 15px; margin: 0 0 6px; padding: 14px 12px }
 .row.overdue .taskname { color: var(--late) }
 .row input { border-color: #b6b4aa }
@@ -1137,7 +1092,6 @@ button.primary:hover { background: #393932 }
 .impact, #edit .review-fields { background: #f3f2ec; border-color: #e6e4db }
 .field { color: #49483f }
 #week-view .monthnav button, .week-group summary span { background: #efeee7; color: var(--ink) }
-#edit .actions .primary { border-radius: 22px }
 dialog::backdrop { background: #25251f48; backdrop-filter: none }
 #edit .actions { background: var(--surface) }
 @media(max-width:620px) {
@@ -1153,27 +1107,13 @@ dialog::backdrop { background: #25251f48; backdrop-filter: none }
   nav button[aria-pressed=true] { background: var(--ink); color: white }
   #inbox-count { box-shadow: none; top: 0 }
   .workspace { gap: 11px }
-  #calendar-view .scene { height: 96px }
-  #calendar-view .heading { margin-left: 2px }
-  .heading h1 { font-size: 30px }
-  #grid { grid-auto-rows: clamp(44px,11.8vw,54px) }
   #agenda #deadlines { padding-top: 2px }
   #agenda-body { padding: 15px 0 0 }
-  .tools .primary, .tools button:not(.primary) { border-radius: 22px }
+  .tools button:not(.primary) { border-radius: 22px }
   .legend { padding-block: 10px }
   #items.has-deadlines { --date-column: 38px }
   #items.has-deadlines .row { padding-left: calc(var(--date-column) + 9px) }
 }
-/* Keep the texture available to touch beside its motion control. */
-.scene { --bookmark-width: clamp(68px,9vw,112px) }
-.fur-tab { width: var(--bookmark-width) }
-#fur-toggle {
-  top: 2px; right: calc(7px + var(--bookmark-width) - 38px); width: 36px; height: 36px;
-  background: transparent; transform: none; isolation: isolate;
-}
-#fur-toggle:before { content: ""; position: absolute; z-index: -1; inset: 5px; border-radius: 50%; background: #fffaf4db }
-#fur-toggle svg { width: 12px; height: 12px }
-#fur-toggle:active { transform: scale(.97) }
 
 </style>
 </head>
@@ -1206,12 +1146,12 @@ dialog::backdrop { background: #25251f48; backdrop-filter: none }
 </section>
 <section id="calendar-view" class="paper">
 <div class="scene">
-<div class="fur-tab" aria-hidden="true"><canvas id="plush"></canvas></div>
+<canvas id="plush" aria-hidden="true"></canvas>
 <button id="fur-toggle" type="button" aria-pressed="true" aria-label="Анимация меха" title="Остановить анимацию" hidden>
 <svg viewBox="0 0 20 20" aria-hidden="true"><path class="pause" d="M5 4h3.5v12H5zm6.5 0H15v12h-3.5z"/><path class="play" d="M6 3.5 16 10 6 16.5z"/></svg></button>
 
 <div class="heading"><h1><span id="month"></span> <span id="year"></span></h1>
-<div class="monthnav"><button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button><button id="now">Сегодня</button><button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button></div></div>
+<div class="monthnav"><canvas class="trim-control" id="trim-nav" aria-hidden="true"></canvas><button id="prev" aria-label="Предыдущий месяц"><i data-icon="left"></i></button><button id="now">Сегодня</button><button id="next" aria-label="Следующий месяц"><i data-icon="right"></i></button></div></div>
 </div>
 <div class="week" aria-hidden="true"><canvas id="trim-crest"></canvas><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
 <div id="grid-wrap"><div id="grid"></div><canvas id="trim-grid" aria-hidden="true"></canvas></div>
@@ -1715,8 +1655,7 @@ function mountTrim(node,kind){
   }
   function border(){
     const b={inks:[[],[],[],[]],tufts:[],bold:true,rect:[0,0,width,height]};
-    const radius=Math.max(0, Math.min(width, height) / 2 - 6);
-    const rx=width / 2 - 6 - radius, ry=height / 2 - 6 - radius;
+    const radius=kind==='cream'?14:11,rx=width/2-6-radius,ry=height/2-6-radius;
     bands.push(b);
     for(const side of [-1,1]){
       for(let i=-rx;i<=rx;i+=1.4)tuft(b,width/2+i,height/2+side*(ry+radius),0,side,4.4,true);
@@ -1791,9 +1730,9 @@ function mountTrim(node,kind){
 
 
 function mountPlush(){
-  const canvas=$('plush'), scene=canvas.closest('.scene'), toggle=$('fur-toggle');
+  const canvas=$('plush'), scene=canvas.parentElement, toggle=$('fur-toggle');
   const trims=[mountTrim($('trim-grid'),'grid'),mountTrim($('trim-crest'),'crest'),
-    mountTrim($('trim-save'),'rose')];
+    mountTrim($('trim-save'),'rose'),mountTrim($('trim-nav'),'cream')];
   let trimTime=0;
   const image=new Image(), motionKey='pinknotes.plush.motion';
   const ctx=canvas.getContext('2d',{alpha:true});
@@ -1974,7 +1913,7 @@ function mountPlush(){
   new ResizeObserver(prepare).observe(canvas);
   document.addEventListener('visibilitychange',sync);
   image.onload=()=>{ready=true;prepare();toggle.hidden=false;sync();};
-  image.src=getComputedStyle(canvas.parentElement).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1]||'';
+  image.src=getComputedStyle(scene).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1]||'';
 }
 if(window.ResizeObserver&&window.IntersectionObserver&&reduced.addEventListener)mountPlush();
 
