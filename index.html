@@ -1112,7 +1112,10 @@ dialog::backdrop { background: #25251f48; backdrop-filter: none }
 }
 
 /* The open desk below the entry is the cat's path to the actual calendar edge. */
-#capture-area{margin-bottom:clamp(82px,8vw,120px)}
+#capture-area{margin-bottom:clamp(142px,18vw,174px)}
+@media(min-width:901px){
+  #capture-area{margin-top:clamp(132px,11vw,166px);margin-bottom:16px}
+}
 #house-cat{position:absolute;left:0;top:0;z-index:3;pointer-events:none;user-select:none}
 #house-cat[hidden]{display:none}
 #sync-bar{position:relative;z-index:4}
