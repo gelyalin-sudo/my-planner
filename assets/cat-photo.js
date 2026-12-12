@@ -9,10 +9,11 @@ function sheet(name) {
 const portraits=sheet('chinchilla-life.webp');
 const motion=sheet('chinchilla-motion.webp');
 let hasMotion=false,fallback;
-export const catReady=Promise.all([
-  portraits.decode().catch(async()=>{fallback=(await import('./cat-drawing.js')).drawCat;}),
-  motion.decode().then(()=>{hasMotion=true;},()=>{})
-]);
+// The resting portrait can appear while the larger in-between strip loads.
+export const catReady=portraits.decode().catch(async()=>{
+  fallback=(await import('./cat-drawing.js')).drawCat;
+});
+motion.decode().then(()=>{hasMotion=true;},()=>{});
 
 const STILL={sit:6,stretch:9,loaf:10,sleep:11,side:12,roll:14};
 const WASH=[6,7,7,8,8,7,8,6];

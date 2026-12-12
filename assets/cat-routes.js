@@ -1,4 +1,4 @@
-import {drawCat,catReady} from './cat-photo.js';
+import {drawCat,catReady} from './cat-photo.js?v=portrait-first';
 
 const $=s=>document.querySelector(s);
 const canvas=document.createElement('canvas');
@@ -43,9 +43,11 @@ const obstacles='header,nav,#capture-area,.heading,#fur-toggle,.week,#grid-wrap,
 function measure(){
   const panel=['#calendar-view','#list-view','#week-view'].map(s=>$(s)).find(visible);
   if(!panel)return null;
-  const size=Math.round(clamp(innerWidth*.19,162,224));
-  const w={panel,size,width:innerWidth,nodes:[],blocks:[...document.querySelectorAll(obstacles)].filter(visible).map(box).filter(b=>b.right>b.left&&b.bottom>b.top)};
   const form=box($('#capture-area')),card=box(panel),wide=card.right<=form.left+4;
+  const headerBottom=box($('header')).bottom;
+  const preferredSize=Math.round(clamp(innerWidth*.19,162,224));
+  const size=wide?Math.min(preferredSize,Math.floor((form.top-7-headerBottom-8)/.68)):preferredSize;
+  const w={panel,size,width:innerWidth,nodes:[],blocks:[...document.querySelectorAll(obstacles)].filter(visible).map(box).filter(b=>b.right>b.left&&b.bottom>b.top)};
   const scene=box($('.scene'));
   w.form=form;w.card=card;w.wide=wide;
   function platform(id,left,right,y){
@@ -61,7 +63,11 @@ function measure(){
   // the same space is above it, connected to the unobstructed end of the fur.
   const pad=size*.51+6;
   const toggle=$('#fur-toggle');
-  const deskY=wide?Math.min(form.top-7,visible(toggle)?box(toggle).top-8:Infinity):form.bottom+size*.69+9;
+  // The toggle only occupies part of the calendar. It must never veto the
+  // empty space in the other column, especially in a short laptop window.
+  const clearFloor=headerBottom+size*.68+7;
+  const deskY=wide?clamp(visible(toggle)?box(toggle).top-8:form.top-7,clearFloor,form.top-7)
+    :form.bottom+size*.69+9;
   platform('desk',form.left+pad,form.right-pad,deskY);
   if(panel.id==='calendar-view'){
     platform('calendar-rim',scene.left+pad,scene.right-pad,(wide?scene.bottom:scene.top)-7);
@@ -157,13 +163,22 @@ function refresh(){
     }
   }
   const newLayout=!old||old.panel!==world.panel||old.width!==world.width;
-  if(!position || (newLayout&&!fits(world,position))){
-    const candidates=world.nodes.filter(p=>p.links.length);
-    const p=candidates.find(p=>p.id==='calendar-rim')??candidates[0]??world.nodes[0];
+  const onScreen=p=>p.y>scrollY+12 && p.y-world.size*.68<scrollY+innerHeight-12;
+  const inView=world.nodes.filter(onScreen);
+  if(!position || !fits(world,position) || (!onScreen(position)&&inView.length)){
+    // A transient notice can cover the current position. Wait there until the
+    // notice clears. A permanent layout change needs a valid spot to resume.
+    if(position && !newLayout && !fits(world,position) && $('#feedback').textContent.trim() &&
+       !fits({...world,blocks:[box($('#feedback'))]},position))return;
+    const pool=inView.length?inView:world.nodes;
+    const linked=pool.filter(p=>p.links.length);
+    const candidates=linked.length?linked:pool;
+    const nearest=position && candidates.slice().sort((a,b)=>
+      Math.hypot(a.x-position.x,a.y-position.y)-Math.hypot(b.x-position.x,b.y-position.y))[0];
+    const p=nearest||candidates.find(p=>p.id==='calendar-rim')||candidates[0];
     if(p){startAt(p);rest();}else{position=null;}
     return;
   }
-  if(!fits(world,position))return;
   // Keep playing the current leg when the whole remaining route still fits.
   let prev=position;
   for(const leg of [active,...queue].filter(s=>s?.to)){
@@ -188,9 +203,18 @@ function arcClear(w,a,b,lift){
   return true;
 }
 
+const textField='textarea,input:not([type="checkbox"]),select,[contenteditable="true"]';
+let writingUntil=0,writingTimer=0;
+function writing(event){
+  if(!event.target.matches?.(textField))return;
+  writingUntil=performance.now()+1800;
+  clearTimeout(writingTimer);
+  writingTimer=setTimeout(()=>{writingUntil=0;wake();},1850);
+  wake();
+}
 function busy(){
   return document.hidden||document.querySelector('dialog[open]')||document.body.classList.contains('dragging')||
-    !$('#move-bar').hidden||document.activeElement?.matches('textarea,input:not([type="checkbox"]),select,[contenteditable="true"]');
+    !$('#move-bar').hidden||(performance.now()<writingUntil && document.activeElement?.matches(textField));
 }
 function paint(pose,time,pivot=18,shadow=1){
   const {size}=world,scale=devicePixelRatio||1;
@@ -244,7 +268,8 @@ for(const node of document.querySelectorAll('main,header,#feedback,dialog')){
   mutations.observe(node,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','open','aria-expanded']});
 }
 mutations.observe(document.body,{attributes:true,attributeFilter:['class']});
-for(const event of ['focusin','focusout','visibilitychange'])document.addEventListener(event,wake);
+for(const event of ['input','focusin','compositionupdate'])document.addEventListener(event,writing);
+for(const event of ['focusout','visibilitychange'])document.addEventListener(event,wake);
 window.addEventListener('scroll',wake,{capture:true,passive:true});
 window.addEventListener('resize',wake);
 reduced.addEventListener('change',wake);
