@@ -1111,6 +1111,19 @@ dialog::backdrop { background: #25251f48; backdrop-filter: none }
   #items.has-deadlines .row { padding-left: calc(var(--date-column) + 9px) }
 }
 
+.bar,.dayhead{position:relative}
+.pet-space,#house-cat{pointer-events:none;user-select:none;-webkit-user-select:none}
+.pet-space{overflow:hidden;isolation:isolate}
+.pet-shelf{position:absolute;bottom:1px;z-index:1}
+.pet-floor{position:relative;height:clamp(110px,11vw,136px);background:var(--desk)}
+.dayhead{min-height:58px}
+@media(max-width:620px){
+  #calendar-view .scene{height:140px}
+  .bar{min-height:62px}
+}
+#house-cat{position:absolute;left:0;bottom:0;display:block}
+#house-cat[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -2852,4 +2865,5 @@ async function startAuth() {
   }
 }
 startAuth();
-</script></body></html>
+</script><script src="./assets/house-cat.js" defer></script>
+</body></html>
