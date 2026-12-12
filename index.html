@@ -1111,18 +1111,11 @@ dialog::backdrop { background: #25251f48; backdrop-filter: none }
   #items.has-deadlines .row { padding-left: calc(var(--date-column) + 9px) }
 }
 
-.bar,.dayhead{position:relative}
-.pet-space,#house-cat{pointer-events:none;user-select:none;-webkit-user-select:none}
-.pet-space{overflow:hidden;isolation:isolate}
-.pet-shelf{position:absolute;bottom:1px;z-index:1}
-.pet-floor{position:relative;height:clamp(110px,11vw,136px);background:var(--desk)}
-.dayhead{min-height:58px}
-@media(max-width:620px){
-  #calendar-view .scene{height:140px}
-  .bar{min-height:62px}
-}
-#house-cat{position:absolute;left:0;bottom:0;display:block}
+/* The open desk below the entry is the cat's path to the actual calendar edge. */
+#capture-area{margin-bottom:clamp(82px,8vw,120px)}
+#house-cat{position:absolute;left:0;top:0;z-index:3;pointer-events:none;user-select:none}
 #house-cat[hidden]{display:none}
+@media(max-width:620px){#calendar-view .scene{height:140px}}
 
 </style>
 </head>
@@ -2865,5 +2858,5 @@ async function startAuth() {
   }
 }
 startAuth();
-</script><script src="./assets/house-cat.js" defer></script>
+</script><script type="module" src="./assets/cat-routes.js"></script>
 </body></html>
