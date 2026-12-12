@@ -24,7 +24,7 @@ function box(node){
 function clearArea(world,left,right,top,bottom){
   const {size}=world;
   left-=size*.5+4;right+=size*.5+4;top-=size*.68+4;bottom+=5;
-  return left>=0 && right<=document.documentElement.clientWidth && top>=0 &&
+  return left>=0 && right<=world.width && top>=0 &&
     !world.blocks.some(b=>left<b.right && right>b.left && top<b.bottom && bottom>b.top);
 }
 const fits=(w,p)=>clearArea(w,p.x,p.x,p.y,p.y);
@@ -34,12 +34,43 @@ function onPath(a,b,lift,t){
 function passage(w,a,b){
   const dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y);
   if(dy>2 && (dy>w.size*.9 || dx>w.size*1.65))return null;
-  const lifts=dy<=2?[0]:[w.size*.12,w.size*.055];
+  const openFloor=a.id==='open-floor'||b.id==='open-floor';
+  const gentle=dy<=2 || (openFloor && dy<=Math.min(w.size*.32,dx*.7));
+  const lifts=gentle?[0]:[w.size*.12,w.size*.055];
   for(const lift of lifts)if(arcClear(w,a,b,lift))return {lift};
   return null;
 }
 
-const obstacles='header,nav,#capture-area,.heading,#fur-toggle,.week,#grid-wrap,.legend,#agenda,#list-view,#week-view,#feedback,#move-bar';
+// Sample the clear floor between real elements. Expand the obstacles by
+// the whole silhouette before looking for corridors, including narrow ones.
+function openFloor(w){
+  const half=w.size*.5+5, height=w.size*.68+5;
+  const top=scrollY+height+2, bottom=scrollY+innerHeight-8;
+  const spacing=Math.max(w.size*.34,innerHeight/22);
+  const rows=new Set();
+  for(let y=Math.ceil(top/spacing)*spacing;y<=bottom;y+=spacing)rows.add(Math.round(y));
+  // Some laptop layouts leave a short but very wide strip above the form.
+  for(const n of w.nodes)for(const offset of [-12,0,12])rows.add(Math.round(n.y+offset));
+  for(const y of rows){
+    if(y<top || y>bottom)continue;
+    const blocks=w.blocks.filter(b=>y+5>b.top && y-height<b.bottom).sort((a,b)=>a.left-b.left);
+    let left=half;
+    const fill=right=>{
+      if(right<left)return;
+      const count=Math.max(1,Math.ceil((right-left)/(w.size*.72)));
+      for(let i=0;i<count;i++){
+        const x=mix(left,right,(i+.5)/count);
+        w.nodes.push({x,y,id:'open-floor',links:[]});
+      }
+    };
+    for(const b of blocks){
+      fill(Math.min(w.width-half,b.left-half));
+      left=Math.max(left,b.right+half);
+    }
+    fill(w.width-half);
+  }
+}
+const obstacles='#home,header .user,nav,#capture-area,.heading,#fur-toggle,.week,#grid-wrap,.legend,#agenda,#list-view,#week-view,#feedback,#move-bar';
 function measure(){
   const panel=['#calendar-view','#list-view','#week-view'].map(s=>$(s)).find(visible);
   if(!panel)return null;
@@ -47,7 +78,7 @@ function measure(){
   const headerBottom=box($('header')).bottom;
   const preferredSize=Math.round(clamp(innerWidth*.19,162,224));
   const size=wide?Math.min(preferredSize,Math.floor((form.top-7-headerBottom-8)/.68)):preferredSize;
-  const w={panel,size,width:innerWidth,nodes:[],blocks:[...document.querySelectorAll(obstacles)].filter(visible).map(box).filter(b=>b.right>b.left&&b.bottom>b.top)};
+  const w={panel,size,width:document.documentElement.clientWidth,nodes:[],blocks:[...document.querySelectorAll(obstacles)].filter(visible).map(box).filter(b=>b.right>b.left&&b.bottom>b.top)};
   const scene=box($('.scene'));
   w.form=form;w.card=card;w.wide=wide;
   function platform(id,left,right,y){
@@ -77,10 +108,12 @@ function measure(){
   // Include other real edges only if reachable at this same full size.
   const agenda=box($('#agenda'));
   if(visible($('#agenda')))platform('agenda',agenda.left+pad,agenda.right-pad,agenda.top-7);
+  openFloor(w);
   for(let i=0;i<w.nodes.length;i++){
     for(let j=i+1;j<w.nodes.length;j++){
       const a=w.nodes[i],b=w.nodes[j];
-      if(Math.hypot(a.x-b.x,a.y-b.y)<2)continue;
+      const gap=Math.hypot(a.x-b.x,a.y-b.y);
+      if(gap<2 || ((a.id==='open-floor'||b.id==='open-floor')&&gap>size*1.9))continue;
       const path=passage(w,a,b);
       if(path){a.links.push({to:b,...path});b.links.push({to:a,...path});}
     }
@@ -94,8 +127,9 @@ const activities=[
 ];
 let world,position,place='',direction=1,stride=0,clock=0,queue=[],active=null;
 let dirty=true,raf=0,lastTime=null,ready=false,firstRest=true,lastActivity=null;
+const recentStops=[];
 function startAt(p){
-  position={x:p.x,y:p.y};place=p.id;queue=[];active=null;firstRest=true;
+  position={x:p.x,y:p.y};place=p.id;queue=[];active=null;firstRest=true;recentStops.length=0;
 }
 function rest(){
   const sequence=firstRest?[['sit',1.4]]:pick(activities.filter(a=>a!==lastActivity));
@@ -115,12 +149,15 @@ function planWalk(){
       if(!parent.has(to)){parent.set(to,{from:frontier[i],lift});frontier.push(to);}
     }
   }
-  const far=frontier.filter(p=>Math.hypot(p.x-position.x,p.y-position.y)>world.size*.22);
+  const far=frontier.filter(p=>p.y>=scrollY+world.size*.68 && p.y<=scrollY+innerHeight-5 &&
+    Math.hypot(p.x-position.x,p.y-position.y)>world.size*.22);
   const other=far.filter(p=>p.id!==place);
   if(!far.length){rest();return;}
   const locations=[...new Set(other.map(p=>p.id))];
   const id=locations.length?pick(locations):null;
-  let node=pick(other.length?other.filter(p=>p.id===id):far);
+  const options=other.length?other.filter(p=>p.id===id):far;
+  const unvisited=options.filter(p=>recentStops.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>world.size*.5));
+  let node=pick(unvisited.length?unvisited:options);
   const legs=[];
   while(node){
     const {from,lift}=parent.get(node);
@@ -142,9 +179,51 @@ function planWalk(){
       legs.push({kind:'walk',to,lift:0,time:.24+distance/(world.size*.57)});
     }
   }
-  const dir=Math.sign((legs[0]?.to.x??position.x)-position.x)||direction;
-  queue.push({kind:'stand',dir,time:dir===direction?.55:.95},...legs);
-  rest();
+  // Pick an individual stopping point, so the navigation samples don't
+  // become a set of exact spots the cat always returns to.
+  const end=legs.at(-1)?.to;
+  if(end?.id==='open-floor'){
+    for(let i=0;i<8;i++){
+      const to={x:end.x+(Math.random()-.5)*world.size*.95,y:end.y+(Math.random()-.5)*world.size*.36,id:end.id};
+      const distance=Math.hypot(to.x-end.x,to.y-end.y);
+      if(distance<world.size*.12 || to.y>scrollY+innerHeight-5 || to.y<scrollY+world.size*.68 ||
+         !arcClear(world,end,to,0))continue;
+      legs.push({kind:'walk',to,lift:0,time:.3+distance/(world.size*.5),free:true});break;
+    }
+  }
+  if(!legs.length){rest();return;}
+  recentStops.push(legs.at(-1).to);
+  if(recentStops.length>5)recentStops.shift();
+  let origin=position,facing=direction;
+  for(const [i,leg] of legs.entries()){
+    const dir=Math.sign(leg.to.x-origin.x)||facing;
+    if(!i || dir!==facing)queue.push({kind:'stand',dir,time:dir===facing?.48:.85});
+    queue.push(leg);
+    origin=leg.to;facing=dir;
+  }
+  if(Math.random()<.55)rest();
+  else queue.push({kind:'rest',pose:'sit',time:1+Math.random()*1.5});
+}
+
+// Start in a connected area with room to explore. The first clear perch can
+// otherwise be an isolated pocket between the month title and a button.
+function startingArea(pool){
+  const allowed=new Set(pool),seen=new Set();
+  let best=[],score=-1;
+  for(const start of pool){
+    if(seen.has(start))continue;
+    const area=[start];
+    seen.add(start);
+    for(let i=0;i<area.length;i++){
+      for(const {to} of area[i].links){
+        if(allowed.has(to)&&!seen.has(to)){seen.add(to);area.push(to);}
+      }
+    }
+    const kinds=new Set(area.map(p=>p.id)).size;
+    const value=kinds+area.length/(area.length+1);
+    if(value>score){best=area;score=value;}
+  }
+  return best;
 }
 
 function refresh(){
@@ -171,8 +250,7 @@ function refresh(){
     if(position && !newLayout && !fits(world,position) && $('#feedback').textContent.trim() &&
        !fits({...world,blocks:[box($('#feedback'))]},position))return;
     const pool=inView.length?inView:world.nodes;
-    const linked=pool.filter(p=>p.links.length);
-    const candidates=linked.length?linked:pool;
+    const candidates=startingArea(pool);
     const nearest=position && candidates.slice().sort((a,b)=>
       Math.hypot(a.x-position.x,a.y-position.y)-Math.hypot(b.x-position.x,b.y-position.y))[0];
     const p=nearest||candidates.find(p=>p.id==='calendar-rim')||candidates[0];
@@ -182,7 +260,7 @@ function refresh(){
   // Keep playing the current leg when the whole remaining route still fits.
   let prev=position;
   for(const leg of [active,...queue].filter(s=>s?.to)){
-    const next=world.nodes.find(n=>n.id===leg.to.id && Math.abs(n.x-leg.to.x)<.5 && Math.abs(n.y-leg.to.y)<.5);
+    const next=leg.free?leg.to:world.nodes.find(n=>n.id===leg.to.id && Math.abs(n.x-leg.to.x)<.5 && Math.abs(n.y-leg.to.y)<.5);
     if(!next || !arcClear(world,leg===active?leg.from:prev,next,leg.lift)){
       active=null;queue=[];break;
     }
@@ -262,7 +340,7 @@ function frame(now){
 }
 function wake(){dirty=true;if(ready&&!raf)raf=requestAnimationFrame(frame);}
 const resize=new ResizeObserver(wake);
-for(const node of document.querySelectorAll(obstacles+',.scene,.workspace,body'))resize.observe(node);
+for(const node of document.querySelectorAll(obstacles+',header,.scene,.workspace,body'))resize.observe(node);
 const mutations=new MutationObserver(wake);
 for(const node of document.querySelectorAll('main,header,#feedback,dialog')){
   mutations.observe(node,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','hidden','open','aria-expanded']});
