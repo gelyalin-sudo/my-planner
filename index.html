@@ -1114,7 +1114,7 @@ dialog::backdrop { background: #25251f48; backdrop-filter: none }
 /* The open desk below the entry is the cat's path to the actual calendar edge. */
 #capture-area{margin-bottom:clamp(142px,18vw,174px)}
 @media(max-width:900px){
-  .workspace:has(#calendar-view:not([hidden])) #capture-area{margin-bottom:clamp(16px,7vh,72px)}
+  .workspace:has(#calendar-view:not([hidden])) #capture-area{margin-bottom:clamp(112px,14vh,136px)}
 }
 @media(min-width:901px){
   #capture-area{margin-top:clamp(132px,11vw,166px);margin-bottom:16px}
@@ -1123,6 +1123,10 @@ dialog::backdrop { background: #25251f48; backdrop-filter: none }
 #house-cat[hidden]{display:none}
 #sync-bar{position:relative;z-index:4}
 @media(max-width:620px){#calendar-view .scene{height:140px}}
+@media(max-width:380px){#calendar-view .heading{align-self:flex-end;margin-bottom:12px}}
+@media(min-width:901px) and (max-height:810px){
+  #calendar-view #fur-toggle{order:1;position:relative;inset:auto;margin-left:12px}
+}
 
 </style>
 </head>
@@ -2865,5 +2869,5 @@ async function startAuth() {
   }
 }
 startAuth();
-</script><script type="module" src="./assets/cat-routes.js?v=calendar-welcome"></script>
+</script><script type="module" src="./assets/cat-routes.js?v=steady-size"></script>
 </body></html>
