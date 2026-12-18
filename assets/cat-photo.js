@@ -20,6 +20,11 @@ const WASH=[6,7,7,8,8,7,8,6];
 const photo=i=>({img:portraits,w:600,h:400,col:i%4,row:Math.floor(i/4)});
 const inbetween=(row,col)=>({img:motion,w:360,h:240,row,col});
 function sprite({posture,stride,pivot,poseTime,clock}) {
+  if(posture==='leap'){
+    // Reach out with the forepaws, then gather them before contact.
+    const i=Math.round(12*(.5-.5*Math.cos(Math.PI*poseTime)));
+    return hasMotion?inbetween(Math.floor(i/6),i%6):photo(Math.round(i/6));
+  }
   if(posture==='walk'){
     const i=Math.floor(stride*36/(2*Math.PI))%36;
     return hasMotion?inbetween(Math.floor(i/6),i%6):photo(Math.floor(i/6));
@@ -45,7 +50,7 @@ function shadow(ctx,amount,walking) {
 export function drawCat(ctx,state) {
   const {posture,turn,clock,walking}=state;
   if(fallback){
-    const pose=posture==='pivot'?'sit':posture;
+    const pose=posture==='pivot'?'sit':posture==='leap'?'walk':posture;
     fallback(ctx,{...state,posture:pose,from:pose,blend:1});return;
   }
   const frame={...sprite(state),turn};
@@ -54,9 +59,12 @@ export function drawCat(ctx,state) {
   last=frame;
   const t=state.still||!previous?1:Math.min(1,(clock-changedAt)/.22);
   const mix=t*t*(3-2*t);
-  const breath=!walking&&!state.still&&posture!=='pivot'?.32*Math.sin(clock*(posture==='sleep'?1.75:2.25)):0;
+  const breath=!walking&&!state.still&&posture!=='pivot'&&posture!=='leap'?.32*Math.sin(clock*(posture==='sleep'?1.75:2.25)):0;
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  shadow(ctx,state.shadow,walking);
+  shadow(ctx,state.shadow,walking||posture==='leap');
+  if(state.compression){
+    ctx.translate(0,94);ctx.scale(1,1-state.compression);ctx.translate(0,-94);
+  }
   function draw(f,alpha) {
     ctx.save();ctx.globalAlpha=alpha;
     if(f.turn<0){ctx.translate(150,0);ctx.scale(-1,1);}

@@ -1,4 +1,4 @@
-import {drawCat,catReady} from './cat-photo.js?v=portrait-first';
+import {drawCat,catReady} from './cat-photo.js?v=grounded-step';
 
 const $=s=>document.querySelector(s);
 const canvas=document.createElement('canvas');
@@ -35,8 +35,7 @@ function onPath(a,b,lift,t){
 function passage(w,a,b){
   const dx=Math.abs(b.x-a.x),dy=Math.abs(b.y-a.y);
   if(dy>2 && (dy>w.size*.9 || dx>w.size*1.65))return null;
-  const openFloor=a.id==='open-floor'||b.id==='open-floor';
-  const gentle=dy<=2 || (openFloor && dy<=Math.min(w.size*.32,dx*.7));
+  const gentle=dy<=w.size*.09 || dy<=Math.min(w.size*.42,dx*.72);
   const gridPath=a.id==='dates'||b.id==='dates';
   const lifts=gentle||gridPath?[0]:[w.size*.12,w.size*.055];
   for(const lift of lifts)if(arcClear(w,a,b,lift))return {lift};
@@ -168,12 +167,12 @@ const activities=[
   [['sit',.8],['wash',4],['sit',.7]], [['stretch',1.2],['loaf',5]],
   [['side',1.2],['sleep',6]], [['sit',1.1],['loaf',3.6]], [['side',1.4],['roll',2.3],['side',1]]
 ];
-let firstTrip=null, greeted=false;
+let firstTrip=null, greeted=false, carry=0;
 let world,position,place='',direction=1,stride=0,clock=0,queue=[],active=null;
 let dirty=true,raf=0,lastTime=null,ready=false,firstRest=true,lastActivity=null;
 const recentStops=[];
 function startAt(p){
-  position={x:p.x,y:p.y,id:p.id};place=p.id;queue=[];active=null;firstRest=true;recentStops.length=0;
+  position={x:p.x,y:p.y,id:p.id};place=p.id;queue=[];active=null;carry=0;firstRest=true;recentStops.length=0;
 }
 function rest(){
   const sequence=firstRest?[['sit',place==='welcome'?3.6:1.4]]:pick(activities.filter(a=>a!==lastActivity));
@@ -183,15 +182,24 @@ function rest(){
 function planWalk(){
   // Search from the actual current position, also after a resize, a scroll
   // or a notice. Never switch locations merely because a target was chosen.
-  const parent=new Map(),frontier=[];
+  // Choose short routes. A hop takes extra effort, particularly when a
+  // nearby walking corridor would get us to the same destination.
+  const parent=new Map(), costs=new Map(), pending=new Set(), frontier=[];
+  function offer(from,node,lift,base){
+    const start=from??position;
+    const cost=base+Math.hypot(node.x-start.x,node.y-start.y)+2+lift*2;
+    if(cost>=(costs.get(node)??Infinity))return;
+    costs.set(node,cost);parent.set(node,{from,lift});pending.add(node);
+  }
   for(const node of world.nodes){
     const path=passage(world,position,node);
-    if(path){parent.set(node,{from:null,...path});frontier.push(node);}
+    if(path)offer(null,node,path.lift,0);
   }
-  for(let i=0;i<frontier.length;i++){
-    for(const {to,lift} of frontier[i].links){
-      if(!parent.has(to)){parent.set(to,{from:frontier[i],lift});frontier.push(to);}
-    }
+  while(pending.size){
+    let closest;
+    for(const node of pending)if(!closest||costs.get(node)<costs.get(closest))closest=node;
+    pending.delete(closest);frontier.push(closest);
+    for(const {to,lift} of closest.links)offer(closest,to,lift,costs.get(closest));
   }
   const far=frontier.filter(p=>p.y>=scrollY+world.size*.68 && p.y<=scrollY+innerHeight-5 &&
     Math.hypot(p.x-position.x,p.y-position.y)>world.size*.22);
@@ -214,7 +222,7 @@ function planWalk(){
     const distance=Math.hypot(node.x-source.x,node.y-source.y);
     if(distance>1){
       const kind=lift?'jump':'walk';
-      legs.unshift({kind,to:node,lift,time:lift ? .65+distance/540 : .24+distance/(world.size*.57)});
+      legs.unshift({kind,to:node,lift});
     }
     node=from;
   }
@@ -224,8 +232,7 @@ function planWalk(){
       Math.abs(link.to.x-landing.to.x)>world.size*.22);
     if(walks.length){
       const {to}=pick(walks);
-      const distance=Math.abs(to.x-landing.to.x);
-      legs.push({kind:'walk',to,lift:0,time:.24+distance/(world.size*.57)});
+      legs.push({kind:'walk',to,lift:0});
     }
   }
   // Pick an individual stopping point, so the navigation samples don't
@@ -237,18 +244,39 @@ function planWalk(){
       const distance=Math.hypot(to.x-end.x,to.y-end.y);
       if(distance<world.size*.12 || to.y>scrollY+innerHeight-5 || to.y<scrollY+world.size*.68 ||
          !arcClear(world,end,to,0))continue;
-      legs.push({kind:'walk',to,lift:0,time:.3+distance/(world.size*.5),free:true});break;
+      legs.push({kind:'walk',to,lift:0,free:true});break;
     }
   }
   if(!legs.length){rest();return;}
   recentStops.push(legs.at(-1).to);
   if(recentStops.length>5)recentStops.shift();
   let origin=position,facing=direction;
+  const pace=world.size*(.47+Math.random()*.08);
+  for(const leg of legs){
+    leg.dx=leg.to.x-origin.x;leg.dy=leg.to.y-origin.y;
+    leg.length=Math.hypot(leg.dx,leg.dy);
+    leg.dir=Math.abs(leg.dx)>2?Math.sign(leg.dx):facing;
+    origin=leg.to;facing=leg.dir;
+  }
+  function flowsInto(a,b){
+    return a?.kind==='walk' && b?.kind==='walk' && a.dir===b.dir &&
+      (a.dx*b.dx+a.dy*b.dy)>.86*a.length*b.length;
+  }
+  facing=direction;
   for(const [i,leg] of legs.entries()){
-    const dir=Math.sign(leg.to.x-origin.x)||facing;
-    if(!i || dir!==facing)queue.push({kind:'stand',dir,time:dir===facing?.48:.85});
-    queue.push(leg);
-    origin=leg.to;facing=dir;
+    if(!i || leg.dir!==facing)queue.push({kind:'stand',dir:leg.dir,
+      fromPivot:i?17:15,time:leg.dir===facing?.52:.8});
+    if(leg.kind==='walk'){
+      const cruise=leg.length/pace;
+      const ramp=Math.min(.26,cruise*.82);
+      leg.start=flowsInto(legs[i-1],leg)?0:ramp;
+      leg.stop=flowsInto(leg,legs[i+1])?0:ramp;
+      leg.time=cruise+(leg.start+leg.stop)/2;
+    }else{
+      leg.flight=clamp(.30+leg.length/(world.size*3),.34,.78);
+      leg.time=.18+leg.flight+.20;
+    }
+    queue.push(leg);facing=leg.dir;
   }
   if(Math.random()<.55)rest();
   else queue.push({kind:'rest',pose:'sit',time:1+Math.random()*1.5});
@@ -346,7 +374,7 @@ function busy(){
   return document.hidden||document.querySelector('dialog[open]')||document.body.classList.contains('dragging')||
     !$('#move-bar').hidden||(performance.now()<writingUntil && document.activeElement?.matches(textField));
 }
-function paint(pose,time,pivot=18,shadow=1){
+function paint(pose,time,pivot=18,shadow=1,compression=0){
   const size=world.size,scale=devicePixelRatio||1;
   const w=Math.ceil(size+4),h=Math.ceil(size*.69+7);
   if(canvas.width!==Math.ceil(w*scale)||canvas.height!==Math.ceil(h*scale)){
@@ -356,9 +384,18 @@ function paint(pose,time,pivot=18,shadow=1){
   canvas.style.transform='translate('+(position.x-w/2)+'px,'+(position.y-h+3)+'px)';
   ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
   ctx.translate(w/2-size/2,h-3);ctx.scale(size/150,size/150);ctx.translate(0,-94);
-  drawCat(ctx,{posture:pose,turn:direction,clock,poseTime:time,stride,pivot,walking:pose==='walk',still:reduced.matches,shadow});
+  drawCat(ctx,{posture:pose,turn:direction,clock,poseTime:time,stride,pivot,walking:pose==='walk',still:reduced.matches,shadow,compression});
   canvas.dataset.route=place;canvas.dataset.phase=active?.kind??'rest';canvas.dataset.pose=pose;
   canvas.hidden=false;
+}
+// Integral of the velocity profile. Adjacent aligned steps share the
+// same cruising speed on both sides of the waypoint.
+function walkProgress(leg,t){
+  const {time,start,stop}=leg, cruise=time-(start+stop)/2;
+  if(t<start)return t*t/(2*start*cruise);
+  const left=time-t;
+  if(left<stop)return 1-left*left/(2*stop*cruise);
+  return (t-start/2)/cruise;
 }
 function frame(now){
   raf=0;
@@ -372,22 +409,32 @@ function frame(now){
   if(!active){
     if(!queue.length)planWalk();
     active={...queue.shift(),from:{...position},elapsed:0};
-    if(active.to)direction=Math.sign(active.to.x-position.x)||direction;
+    if(active.to)direction=active.dir;
   }
-  active.elapsed+=dt;
+  active.elapsed+=dt+carry;carry=0;
   const t=clamp(active.elapsed/active.time,0,1);
   if(active.to){
-    const next=onPath(active.from,active.to,active.lift,ease(t));
+    const jump=active.kind==='jump';
+    const elapsed=Math.min(active.elapsed,active.time);
+    const travel=jump?clamp((elapsed-.18)/active.flight,0,1):walkProgress(active,elapsed);
+    const next=onPath(active.from,active.to,active.lift,travel);
     if(!fits(world,next)){queue=[];active=null;dirty=true;raf=requestAnimationFrame(frame);return;}
-    if(active.kind==='walk')stride+=Math.hypot(next.x-position.x,next.y-position.y)/world.size*12;
+    // Drive the paws from the distance travelled, including the slow
+    // parts of starting and stopping. Keep the same beat across waypoints.
+    if(!jump)stride+=Math.hypot(next.x-position.x,next.y-position.y)/world.size*17.5;
     position=next;
     if(t===1){place=active.to.id;position.id=place;}
-    if(active.kind==='jump')paint('pivot',active.elapsed,17.1+.8*Math.sin(Math.PI*t),1-Math.sin(Math.PI*t));
+    if(jump){
+      const landing=clamp((elapsed-.18-active.flight)/.20,0,1);
+      const crouch=elapsed<.18?.10*Math.sin(Math.PI*elapsed/.18):
+        landing>0?.085*Math.sin(Math.PI*landing):0;
+      paint('leap',travel,18,(1-Math.sin(Math.PI*travel))**2,crouch);
+    }
     else paint('walk',active.elapsed);
   }else if(active.kind==='stand'){
-    paint('pivot',active.elapsed,15+(active.dir===direction?2:5)*ease(t));
+    paint('pivot',active.elapsed,mix(active.fromPivot,active.dir===direction?17:20,ease(t)));
   }else paint(active.pose,active.elapsed);
-  if(t===1)active=null;
+  if(t===1){carry=active.elapsed-active.time;active=null;}
   raf=requestAnimationFrame(frame);
 }
 function wake(){dirty=true;if(ready&&!raf)raf=requestAnimationFrame(frame);}
